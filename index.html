@@ -6498,6 +6498,7 @@ function groveDress(){
   // green half: leafy trees (treeA-D, green leaves). dark half: bare trees without leaves (treeDead). Both are real hiding spots.
   let ti=0;const tree=(x,z,s)=>{const lf=x-z<0;ti++;T.push({x,z,s,k:lf?(q()*4|0):4,c:lf?dotaCol(x,z,ti):0x3a2a2a})};
   for(const[bx,bz,r,ty]of B){
+    if(ty===5)continue;   // stone cover zone: the stones are drawn from MAP.rocks
     if(ty===3)tree(bx,bz,2.3+q()*.4);
     else if(ty===4){const n=Math.max(8,Math.round(r*r*1.6));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-.8);Lr.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.7+q()*1.5])}}
     else if(ty===1){const n=Math.max(7,Math.round(r*r*.16));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.6);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.9+q()*.8)}}
