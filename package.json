@@ -1,0 +1,14 @@
+{
+  "name": "aetherion-server",
+  "version": "1.0.0",
+  "description": "AETHERION game server",
+  "main": "rift-server.js",
+  "scripts": {
+    "start": "node rift-server.js"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+  }
+}
