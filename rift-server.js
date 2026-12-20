@@ -285,13 +285,15 @@ const BOT_BUILDS = {
 
 // ============================================================ map
 const LANE_W = 16;
+const MS = 1.3, SC = p => [p[0] * MS, p[1] * MS];   // MAP SCALE: every map-defined position / distance below is multiplied by MS (1.3 = a 30 % wider playfield)
 const LANES = {
   mid: [[-108, 108], [-72, 72], [-36, 36], [0, 0], [36, -36], [72, -72], [108, -108]],
   top: [[-125, 96], [-125, 50], [-125, -20], [-125, -80], [-112, -112], [-80, -125], [-20, -125], [50, -125], [96, -125]],
   bot: [[-96, 125], [-50, 125], [20, 125], [80, 125], [112, 112], [125, 80], [125, 20], [125, -50], [125, -96]],
 };
+for (const k in LANES) LANES[k] = LANES[k].map(SC);
 const LNAMES = ['top', 'mid', 'bot'];
-const NEX = [[-120, 120], [120, -120]], FOUNT = [[-134, 134], [134, -134]], FR = 14;
+const NEX = [[-120, 120], [120, -120]].map(SC), FOUNT = [[-134, 134], [134, -134]].map(SC), FR = 14;
 const neg = p => [-p[0], -p[1]], ref2 = p => [-p[1], -p[0]];
 const BLD_BLUE = [   // [kind, lane, tier, x, z]  tier 0 = outer … 2 = inhibitor turret, 3 = inhibitor
   ['t', 'mid', 0, -30, 30], ['t', 'mid', 1, -58, 58], ['t', 'mid', 2, -84, 84], ['i', 'mid', 3, -100, 100],
@@ -299,7 +301,9 @@ const BLD_BLUE = [   // [kind, lane, tier, x, z]  tier 0 = outer … 2 = inhibit
   ['t', 'bot', 0, 52, 125], ['t', 'bot', 1, -10, 125], ['t', 'bot', 2, -62, 125], ['i', 'bot', 3, -92, 125],
   ['t', 'nex', 0, -99, 117], ['t', 'nex', 1, -117, 99],
 ];
+BLD_BLUE.forEach(b => { b[3] *= MS; b[4] *= MS; });
 const CAMP_BASE = [['blue', -78, 18], ['gromp', -102, -8], ['wolves', -66, -22]];
+CAMP_BASE.forEach(c => { c[1] *= MS; c[2] *= MS; });
 const CAMP_MIR = { blue: 'red', gromp: 'krugs', wolves: 'raptors' };
 const MON = {   // name: [hp, dmg, range, rate, radius, speed, gold, xp, buff]
   sentinel: [2000, 55, 3.5, 1.4, 1.6, 4.5, 70, 150, 'blue'], sentry: [600, 25, 3, 1.3, .9, 4.5, 15, 40],
@@ -334,7 +338,7 @@ const GROVE_SHARED_SIGHT = true, REVEAL_SECS = 3;
 const BUSH_HALF = [];   // Dota map: no bushes
 
 // ---- static map build (shared by every room) ----
-const GN = 150, CS = 2, GO = 150, grid = new Uint8Array(GN * GN);
+const GN = Math.round(150 * MS), CS = 2, GO = GN, grid = new Uint8Array(GN * GN);
 const cellOf = v => Math.floor((v + GO) / CS);
 const blockedCell = (i, j) => i < 0 || j < 0 || i >= GN || j >= GN || grid[j * GN + i] > 0;
 // Cliff wall (cells = 2): ONLY the drawn cliff face is solid, not the whole gorge. The wall runs from the foot of the cliff (rdn .8 -> riverGap = -.2*hw, where the
@@ -346,22 +350,22 @@ const blockedAt = (x, z) => { const i = cellOf(x), j = cellOf(z); if (!blockedCe
 function distSeg(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz; let t = l2 ? ((px - ax) * vx + (pz - az) * vz) / l2 : 0; t = clamp(t, 0, 1); return hyp(px - ax - vx * t, pz - az - vz * t); }
 function distPoly(px, pz, poly) { let d = 1e9; for (let i = 0; i < poly.length - 1; i++) d = Math.min(d, distSeg(px, pz, poly[i][0], poly[i][1], poly[i + 1][0], poly[i + 1][1])); return d; }
 // river model (mirrors the client's centerline) – used to keep lane-side rocks out of the water and to place bank hideouts
-const SQ2 = Math.SQRT2, RCP = [[-222, 0], [-190, -6], [-158.4, 0], [-128, -9], [-96, -4], [-63.6, 15], [-32, 8], [0, 0], [32, -8], [63.6, -15], [96, 4], [128, 9], [158.4, 0], [190, 6], [222, 0]];
+const SQ2 = Math.SQRT2, RCP = [[-222, 0], [-190, -6], [-158.4, 0], [-128, -9], [-96, -4], [-63.6, 15], [-32, 8], [0, 0], [32, -8], [63.6, -15], [96, 4], [128, 9], [158.4, 0], [190, 6], [222, 0]].map(([t, d]) => [t * MS, d]);   // along-river positions scale, the meander amplitude stays (keeps the nests touching the water)
 function dRiv(t) { const P = RCP, n = P.length; if (t <= P[0][0] || t >= P[n - 1][0]) return 0; let i = 0; while (t > P[i + 1][0]) i++;
   const t0 = P[i][0], d0 = P[i][1], t1 = P[i + 1][0], d1 = P[i + 1][1], m0 = i > 0 ? (d1 - P[i - 1][1]) / (t1 - P[i - 1][0]) : (d1 - d0) / (t1 - t0), m1 = i + 2 < n ? (P[i + 2][1] - d0) / (P[i + 2][0] - t0) : (d1 - d0) / (t1 - t0);
   const h = t1 - t0, s = (t - t0) / h, s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * d0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * d1 + (s3 - s2) * h * m1; }
-function hwRiv(t) { const a = Math.abs(t) - 63.6; return (10.2 + 2.4 * Math.sin(t * .03 + .5) + 1.3 * Math.sin(t * .073 + 1.3)) * (1 - .38 * Math.exp(-a * a / 420)) * (1.55 - .55 * Math.exp(-a * a / 600)); }
-const RCL = []; for (let t = -222; t <= 222; t += 2) { const d = dRiv(t); RCL.push([(t + d) / SQ2, (t - d) / SQ2, hwRiv(t)]); }
+function hwRiv(t) { t /= MS; const a = Math.abs(t) - 63.6; return (10.2 + 2.4 * Math.sin(t * .03 + .5) + 1.3 * Math.sin(t * .073 + 1.3)) * (1 - .38 * Math.exp(-a * a / 420)) * (1.55 - .55 * Math.exp(-a * a / 600)); }
+const RT = 222 * MS, RCL = []; for (let t = -RT; t <= RT; t += 2) { const d = dRiv(t); RCL.push([(t + d) / SQ2, (t - d) / SQ2, hwRiv(t)]); }
 // true (euclidean) distance to the meandering centreline minus half-width: identical to what the client draws (rd - hw), so the cliff you see is the wall you hit. <0 = in the water
 let RG_HW = 10;   // half-width at the centreline point riverGap() last measured against
-const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.floor((t0 + 222) / 2) - 24), i1 = Math.min(RCL.length - 2, i0 + 50); let best = 1e9, bw = 10;
+const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.floor((t0 + RT) / 2) - 24), i1 = Math.min(RCL.length - 2, i0 + 50); let best = 1e9, bw = 10;
   for (let i = i0; i <= i1; i++) { const a = RCL[i], b = RCL[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz; let u = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; const dx = x - a[0] - vx * u, dz = z - a[1] - vz * u, d = dx * dx + dz * dz; if (d < best) { best = d; bw = a[2] + (b[2] - a[2]) * u; } }
   RG_HW = bw; return Math.sqrt(best) - bw; };
 const ROCKS = [];
 // DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
 const LANE_ROCKS = false, PLAIN_COVER = false;
 (function buildMap() {
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
+  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 * MS || Math.abs(z) > 146 * MS) grid[j * GN + i] = 1; }
   for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
     const half = LANE_W / 2 + 2.4;
     for (let i = 0, k = 0; i < poly.length - 1; i++) {
@@ -373,7 +377,7 @@ const LANE_ROCKS = false, PLAIN_COVER = false;
           const x = px - dz * half * side, z = pz + dx * half * side;
           if (hyp(x - NEX[0][0], z - NEX[0][1]) < 38 || hyp(x - NEX[1][0], z - NEX[1][1]) < 38) continue;
           let bad = false; for (const [o, p2] of Object.entries(LANES)) if (o !== ln && distPoly(x, z, p2) < LANE_W / 2 + 3.5) bad = true;
-          if (bad || Math.abs(x) > 143 || Math.abs(z) > 143 || riverGap(x, z) < 4.5) continue;
+          if (bad || Math.abs(x) > 143 * MS || Math.abs(z) > 143 * MS || riverGap(x, z) < 4.5) continue;
 
                   ROCKS.push([r1(x), r1(z), r1(3.1 + ((k * 7 + side * 3) % 5) * .16)]);
         }
@@ -384,12 +388,12 @@ const LANE_ROCKS = false, PLAIN_COVER = false;
     if (i >= 0 && j >= 0 && i < GN && j < GN && hyp(i * CS - GO + 1 - x, j * CS - GO + 1 - z) < r + .6) grid[j * GN + i] = 1;
 })();
 const BUSHES = (() => { const a = [], seen = new Set(); for (const [x, z, r] of BUSH_HALF) for (const f of [p => p, neg, ref2, p => neg(ref2(p))]) { const q = f([x, z]), k = Math.round(q[0]) + ',' + Math.round(q[1]); if (!seen.has(k)) { seen.add(k); a.push([q[0], q[1], r]); } } return a; })();
-const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (const [kk, p] of [[k, [x, z]], [CAMP_MIR[k], ref2([x, z])]]) { a.push([kk, p[0], p[1]]); a.push([kk, -p[0], -p[1]]); } a.push(['dragon', 49.3, 40.7], ['drovalt', -49.3, -40.7]); return a; })();
+const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (const [kk, p] of [[k, [x, z]], [CAMP_MIR[k], ref2([x, z])]]) { a.push([kk, p[0], p[1]]); a.push([kk, -p[0], -p[1]]); } { const dt = 63.6 * MS, dp = 6.08, dx = (dt + dp) / SQ2, dz = (dt - dp) / SQ2; a.push(['dragon', Math.round(dx * 10) / 10, Math.round(dz * 10) / 10], ['drovalt', -Math.round(dx * 10) / 10, -Math.round(dz * 10) / 10]); } return a; })();
 // ---- hiding groves: dense trees / stone clusters in the jungle (type 1 = trees, 2 = stones). Units inside are hidden unless the enemy has an ally nearby/inside. ----
 (function buildGroves() {
   let a = 424242; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], list = [];
   for (let tries = 0, n = 0; tries < 20000 && n < 8; tries++) {   // 8 isles x 4 symmetries = 32 tree isles
-    const x = (rn() * 2 - 1) * 135, z = (rn() * 2 - 1) * 135, r = 6.5 + rn() * 3.5, type = 1;
+    const x = (rn() * 2 - 1) * 135 * MS, z = (rn() * 2 - 1) * 135 * MS, r = 6.5 + rn() * 3.5, type = 1;
     if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (const [px, pz] of imgs) {
@@ -422,7 +426,7 @@ const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (con
 //   t = 0 and t = +-158 are the three lane crossings. The four jungle ramps are one-sided and point-mirrored (t,side) <-> (-t,-side):
 //   each team gets one ramp on ITS OWN bank next to the objective on its side (Drovalt t=-63.6 is on the blue bank, the Dragon t=+63.6 on the red bank)
 //   and one flank ramp on the far half of its bank. Everything else along the river is a sheer cliff: to get into the river you must come down one of these.
-const RAMP_T = [[0, 11, 0], [-35, 7.5, -1], [35, 7.5, 1], [-100, 7.5, 1], [100, 7.5, -1], [-158, 13, 0], [158, 13, 0]];
+const RAMP_T = [[0, 11, 0], [-35, 7.5, -1], [35, 7.5, 1], [-100, 7.5, 1], [100, 7.5, -1], [-158, 13, 0], [158, 13, 0]].map(([c, w, sd]) => [c * MS, w, sd]);
 const inRamp = (x, z) => { const t = (x + z) / SQ2; for (const [c, w, sd] of RAMP_T) if (Math.abs(t - c) < w - .8 && (!sd || ((x - z) / SQ2 - dRiv(t)) * sd > 0)) return true; for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + 1.5) return true; return false; };   // kept a little INSIDE the drawn slope so you never walk onto a visible drop
 const BAYS = () => CAMPS.filter(c => c[0] === 'dragon' || c[0] === 'drovalt');
 // ---- Dragon / Drovalt nests. The nest floor is at RIVER level (the client flattens it to the ford height) and is joined to the river by a wide mouth; only the elevated stone
@@ -461,7 +465,7 @@ function findPath(sx, sz, gx, gz) {
   const push = (f, k) => { open.push([f, k]); let c = open.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (open[p][0] <= open[c][0]) break; [open[p], open[c]] = [open[c], open[p]]; c = p; } };
   const pop = () => { const top = open[0], last = open.pop(); if (open.length) { open[0] = last; let c = 0; for (;;) { let l = c * 2 + 1, r = l + 1, m = c; if (l < open.length && open[l][0] < open[m][0]) m = l; if (r < open.length && open[r][0] < open[m][0]) m = r; if (m === c) break; [open[m], open[c]] = [open[c], open[m]]; c = m; } } return top; };
   const sk = key(si, sj); g.set(sk, 0); push(h(si, sj), sk); let found = false, it = 0;
-  while (open.length && it++ < 6000) {
+  while (open.length && it++ < 12000) {
     const [, k] = pop(), ci = k % GN, cj = (k / GN) | 0; if (ci === gi && cj === gj) { found = true; break; }
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (blockedCell(ni, nj)) continue;
@@ -479,7 +483,7 @@ function findPath(sx, sz, gx, gz) {
 }
 function stepMove(u, dx, dz, d) {
   const nx = u.x + dx * d, nz = u.z + dz * d;
-  if (u.gh) { u.x = Math.max(-147, Math.min(147, nx)); u.z = Math.max(-147, Math.min(147, nz)); return true; }   // ORB FORM: ignores walls
+  if (u.gh) { u.x = Math.max(-147 * MS, Math.min(147 * MS, nx)); u.z = Math.max(-147 * MS, Math.min(147 * MS, nz)); return true; }   // ORB FORM: ignores walls
   if (!blockedAt(nx, nz)) { u.x = nx; u.z = nz; return true; }
   if (!blockedAt(nx, u.z)) { u.x = nx; return true; }
   if (!blockedAt(u.x, nz)) { u.z = nz; return true; }
@@ -492,7 +496,7 @@ const need = l => 200 + 90 * l;
 (function buildTreeCover() {
   let a = 777001; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))];
   for (let tries = 0, n = 0; tries < 30000 && n < 14; tries++) {
-    const x = (rn() * 2 - 1) * 138, z = (rn() * 2 - 1) * 138, r = 3.2;
+    const x = (rn() * 2 - 1) * 138 * MS, z = (rn() * 2 - 1) * 138 * MS, r = 3.2;
     if (Math.abs(x - z) < 24 || Math.abs(x + z) < 14 || blockedAt(x, z)) continue;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (let i = 0; i < 4 && !bad; i++) {
@@ -511,7 +515,7 @@ const need = l => 200 + 90 * l;
 (function buildExtraCamps() {
   let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
   const okAt = (px, pz, rl) => {
-    if (Math.abs(px) > 128 || Math.abs(pz) > 128) return false;
+    if (Math.abs(px) > 128 * MS || Math.abs(pz) > 128 * MS) return false;
     if (riverGap(px, pz) < 20 - rl) return false;                                                    // never near the river
     for (const n of NEX) if (hyp(px - n[0], pz - n[1]) < 55) return false;
     for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + 14 - rl) return false;
@@ -524,7 +528,7 @@ const need = l => 200 + 90 * l;
   for (const kind of ['sprites', 'golems']) {
     let done = false;
     for (let rl = 0; rl <= 6 && !done; rl += 3) for (let tries = 0; tries < 30000 && !done; tries++) {
-      const x = (rn() * 2 - 1) * 125, z = (rn() * 2 - 1) * 125; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
+      const x = (rn() * 2 - 1) * 125 * MS, z = (rn() * 2 - 1) * 125 * MS; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
       const imgs = mk.map(f => f([x, z]).map(v => Math.round(v * 10) / 10));
       if (!imgs.every(([px, pz]) => okAt(px, pz, rl))) continue;
       if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < 28))) continue;
@@ -552,7 +556,7 @@ const need = l => 200 + 90 * l;
       if (d < best) { best = d; bp = [qx, qz]; } }
     return [best, bp]; };
   const okStone = (x, z, own) => {
-    if (Math.abs(x) > 138 || Math.abs(z) > 138 || blockedAt(x, z) || riverGap(x, z) < SR + 4) return false;      // never in / at the river
+    if (Math.abs(x) > 138 * MS || Math.abs(z) > 138 * MS || blockedAt(x, z) || riverGap(x, z) < SR + 4) return false;      // never in / at the river
     for (const n of NEX) if (hyp(x - n[0], z - n[1]) < 46) return false;
     for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + SR + 1.5) return false;      // the road itself stays free
     for (const c of CAMPS) if (c !== own && hyp(x - c[1], z - c[2]) < SR + 8) return false;
@@ -608,7 +612,7 @@ const FOREST = [];
   const fb = (x, z) => vn(x * .045 + 3.1, z * .045 + 1.7) * .62 + vn(x * .11 + 7, z * .11 + 3) * .38;
   const dens = (x, z) => (fb(x, z) + fb(-x, -z) + fb(-z, -x) + fb(z, x)) / 4;                  // symmetric density field
   const imgsOf = (x, z) => [[x, z], [-x, -z], [-z, -x], [z, x]];
-  const SP = 3.1, TR = 1.7, BIG = new Set(['dragon', 'drovalt']);
+  const SP = 3.3, TR = 1.7, BIG = new Set(['dragon', 'drovalt']);
   // --- walking trails kept free of trees: camp <-> its 2 nearest camps, camp <-> nearest lane point ---
   const small = CAMPS.filter(c => !BIG.has(c[0])), trails = [];
   const nearOnPoly = (px, pz) => { let best = 1e9, bp = null; for (const poly of Object.values(LANES)) for (let i = 0; i < poly.length - 1; i++) { const a = poly[i], b = poly[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz; const t = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / l2, 0, 1), qx = a[0] + vx * t, qz = a[1] + vz * t, d = hyp(px - qx, pz - qz); if (d < best) { best = d; bp = [qx, qz]; } } return [best, bp]; };
@@ -617,9 +621,9 @@ const FOREST = [];
     const [d, p] = nearOnPoly(c[1], c[2]); if (d < 80) trails.push([c[1], c[2], p[0], p[1]]); });
   const tDist = (x, z) => { let d = 1e9; for (const s of trails) d = Math.min(d, distSeg(x, z, s[0], s[1], s[2], s[3])); return d; };
   const eligible = (x, z) => {
-    if (Math.abs(x) > 145 || Math.abs(z) > 145) return false;
+    if (Math.abs(x) > 145 * MS || Math.abs(z) > 145 * MS) return false;
     if (hyp(x - NEX[0][0], z - NEX[0][1]) < 46 || hyp(x - NEX[1][0], z - NEX[1][1]) < 46) return false;
-    const edge = Math.max(Math.abs(x), Math.abs(z)) >= 134;
+    const edge = Math.max(Math.abs(x), Math.abs(z)) >= 134 * MS;
     for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + (edge ? 4.5 : 5)) return false;
     if (Math.abs(x - z) < 20 || Math.abs(x + z) < 15 || riverGap(x, z) < 7) return false;
     for (const c of CAMPS) if (hyp(x - c[1], z - c[2]) < (BIG.has(c[0]) ? 24 : 9.5)) return false;
@@ -629,13 +633,13 @@ const FOREST = [];
     return true;
   };
   // --- candidate lattice points (one per orbit, mirrored later), density field decides where the forest stands ---
-  const cand = [], K = Math.floor(146 / SP);
+  const cand = [], K = Math.floor(146 * MS / SP);
   for (let i = -K; i <= K; i++) for (let j = -K; j <= K; j++) {
     const im = [[i, j], [-i, -j], [-j, -i], [j, i]]; if (im.some(q => q[0] < i || (q[0] === i && q[1] < j))) continue;   // orbit owner only
     const jx = (hs(i, j) - .5) * 1.6, jz = (hs(j + 9, i + 4) - .5) * 1.6, x = i * SP + jx, z = j * SP + jz;
-    const dn = dens(x, z), edge = Math.max(Math.abs(x), Math.abs(z)) >= 134;
+    const dn = dens(x, z), edge = Math.max(Math.abs(x), Math.abs(z)) >= 134 * MS;
     cand.push({ x, z, dn, edge, s: .92 + hs(i + 2, j + 5) * .34 }); }
-  const vals = cand.filter(c => !c.edge).map(c => c.dn).sort((a, b) => a - b), thr = vals[Math.floor(vals.length * .12)];   // ~88 % of the free jungle is forest (clearings come from the exclusions + low-density gaps)
+  const vals = cand.filter(c => !c.edge).map(c => c.dn).sort((a, b) => a - b), thr = vals[Math.floor(vals.length * .42)];   // ~58 % of the free jungle is forest (clearings come from the exclusions + low-density gaps)
   const seen = new Set();
   for (const c of cand) {
     if (!(c.edge || c.dn >= thr)) continue;
@@ -1857,7 +1861,7 @@ class Game {
     const h = p.hero; if (!h || this.phase === 'end') return; const now = this.t;
     if (h.chan && (m.t === 'mv' || m.t === 'dir' || m.t === 'atk' || m.t === 'rc')) return;   // channeling: no moving, attacking or recalling
     switch (m.t) {
-      case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, -145, 145), clamp(+m.z || 0, -145, 145)); } break;
+      case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, -145 * MS, 145 * MS), clamp(+m.z || 0, -145 * MS, 145 * MS)); } break;
       case 'dir': { const dx = clamp(Number.isFinite(+m.x) ? +m.x : 0, -1, 1), dz = clamp(Number.isFinite(+m.z) ? +m.z : 0, -1, 1); h.dirT = this.clk; if (hyp(dx, dz) < .06) h.dir = null; else { h.dir = [dx, dz]; h.path = []; h.chase = 0; h.rc = 0; } break; }
       case 'atk': if (!h.dead) { let tg = m.id ? this.byId(m.id | 0) : null; if (!tg) { let bd = 1e9; const rng = this.atkRng(h) + 2.5; for (const e of this.foes(h.team)) { if (e.kind && !this.targetable(e)) continue; if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue; const d = hyp(e.x - h.x, e.z - h.z) - (e.kind ? e.r : 0); const w = d - (e.cls === 'h' ? 3 : 0); if (d < rng && w < bd) { tg = e; bd = w; } } } if (tg && tg.team !== h.team) { h.chase = tg.id; h.dir = null; h.path = []; } } break;
       case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, +m.x || h.x, +m.z || h.z, m.id | 0); break;
@@ -2212,7 +2216,7 @@ Object.assign(Game.prototype, {
         gx = c.gx; gz = c.gz; sp = 12; c.f = Math.atan2(gz - c.z, gx - c.x);
       }
       const dx = gx - c.x, dz = gz - c.z, d = hyp(dx, dz), s = Math.min(d, sp * dt + (c.st === 1 ? d * dt * 3 : 0)); if (d > .01) { c.x += dx / d * s; c.z += dz / d * s; }
-      c.x = clamp(c.x, -147, 147); c.z = clamp(c.z, -147, 147); c.op = fade;
+      c.x = clamp(c.x, -147 * MS, 147 * MS); c.z = clamp(c.z, -147 * MS, 147 * MS); c.op = fade;
     }
     return false;
   }
