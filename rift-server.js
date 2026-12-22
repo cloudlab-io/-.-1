@@ -167,7 +167,7 @@ const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the
 for (const c of CH) c.sk = SPELLS;
 const JGI = (() => { const o = {}; for (const [i, x] of SPELLS.entries()) if (x.jg) o[x.jg] = i; return { fd: o.fd, spl: o.spl, song: o.song, flock: o.flock, shd: o.shd, shell: o.shell, rect: o.rect, laser: o.laser, call: o.call, clone: o.clone, magma: o.magma, swarm: o.swarm }; })();   // Phoenix spell indices by key
 const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
-const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh'];
+const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh', 'mps', 'barrier', 'fmp', 'fap'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -267,6 +267,20 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Starfall Mantle', '🌠', 2400, { ap: 70, hp: 200, mr: 25, mp: 200, arcward: 1 }, 'magic', 'ARCANE WARD: when you drop below 35% HP you automatically gain +40 magic resist and a shield of 150 + 60% AP for 30s. 90s cooldown.'],
   ['Lastlight Longbow', '🛡️', 2500, { ad: 55, as: .15, last: 1 }, 'marksman', 'LAST STAND: when you drop below 35% HP you automatically gain +40 magic resist and a 150 (+100% AD) shield for 30s. 90s cooldown.'],
 ];
+// ---- POTIONS (category 'potion'): they live in their own potion-only slot, cost 3500g and last 7 minutes ----
+// stat keys: hp / ap / ad / ar / mr / hpr are normal stats; hpw = heal + shield power; mps = mana per second;
+// barrier = a shield that stays up and refills after BARRIER_DELAY s without damage; fmp / fap = FLAT magic / armor penetration.
+const POT_DUR = 420, POT_COST = 4000, POT_MIN_LVL = 11, MAXI = 7, BARRIER_DELAY = 6;   // potions are LATE GAME: level 11+ (level cap is 15)   // MAXI = normal item slots (6 + 1 new). The 8th slot is the potion slot.
+ITEMS.push(
+  ['Potion 1: Sorcery', '🧪', POT_COST, { hp: 500, ap: 220, vamp: .25, barrier: 150 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Spell power monster: +220 AP, heal 25% of spell damage, 150 barrier.'],
+  ['Potion 2: Might', '⚗️', POT_COST, { hp: 900, ad: 70, lvamp: .10, vamp: .10, barrier: 200, hpr: 20 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Brawler: +900 HP, +70 AD, 10% lifesteal, 10% spell vamp, 200 barrier, +20 HP/s.'],
+  ['Potion 3: Mending', '🍶', POT_COST, { hp: 800, ap: 90, hpw: 1.5, barrier: 350, hpr: 10 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Teamfight healer: +150% heal and shield power, +90 AP, 350 barrier, +10 HP/s.'],
+  ['Potion 4: Ironhide', '🧴', POT_COST, { hp: 500, mr: 100, ar: 100, ad: 25, ap: 25, hpr: 10 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Frontline: +100 armor, +100 magic resist, +25 AD and AP, +10 HP/s.'],
+  ['Potion 5: Duelist', '🍷', POT_COST, { hp: 700, ap: 110, ad: 60, lvamp: .06, vamp: .12, barrier: 150 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Hybrid carry: +110 AP, +60 AD, 6% lifesteal, 12% spell vamp, 150 barrier.'],
+  ['Potion 6: Vitality', '🍵', POT_COST, { hp: 800, hpr: 45, barrier: 400, ad: 40, ap: 40 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Unkillable bruiser: +45 HP/s, 400 barrier, +40 AD and AP.'],
+  ['Potion 7: Wellspring', '🧃', POT_COST, { hp: 800, mps: 30, barrier: 400, ap: 100, cdr: .10, hpr: 10 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Endless caster: +30 mana/s, +100 AP, 10% cooldown reduction, 400 barrier, +10 HP/s.'],
+  ['Potion 8: Piercing', '🏺', POT_COST, { hp: 800, fmp: 90, fap: 50, lvamp: .05, vamp: .10, barrier: 150 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Shredder: 90 flat magic pen, 50 flat armor pen, 5% lifesteal, 10% spell vamp, 150 barrier.']
+);
 const UPG = {};   // major item index -> the minor item it upgrades from (you only pay the price difference)
 { const ix = n => ITEMS.findIndex(d => d[0] === n); for (const [mj, mn] of [['Bloodthorn Spike', 'Rotten Thorn'], ['Withering Scepter', 'Rotten Thorn'], ['Shatterblade', 'Cracked Prism'], ['Prismbreaker', 'Cracked Prism']]) UPG[ix(mj)] = ix(mn); }
 // major = a costly magic or effect item. Each one adds +10 max HP (see calc) and says so in the shop.
@@ -285,15 +299,13 @@ const BOT_BUILDS = {
 
 // ============================================================ map
 const LANE_W = 16;
-const MS = 1.3, SC = p => [p[0] * MS, p[1] * MS];   // MAP SCALE: every map-defined position / distance below is multiplied by MS (1.3 = a 30 % wider playfield)
 const LANES = {
   mid: [[-108, 108], [-72, 72], [-36, 36], [0, 0], [36, -36], [72, -72], [108, -108]],
   top: [[-125, 96], [-125, 50], [-125, -20], [-125, -80], [-112, -112], [-80, -125], [-20, -125], [50, -125], [96, -125]],
   bot: [[-96, 125], [-50, 125], [20, 125], [80, 125], [112, 112], [125, 80], [125, 20], [125, -50], [125, -96]],
 };
-for (const k in LANES) LANES[k] = LANES[k].map(SC);
 const LNAMES = ['top', 'mid', 'bot'];
-const NEX = [[-120, 120], [120, -120]].map(SC), FOUNT = [[-134, 134], [134, -134]].map(SC), FR = 14;
+const NEX = [[-120, 120], [120, -120]], FOUNT = [[-134, 134], [134, -134]], FR = 14;
 const neg = p => [-p[0], -p[1]], ref2 = p => [-p[1], -p[0]];
 const BLD_BLUE = [   // [kind, lane, tier, x, z]  tier 0 = outer … 2 = inhibitor turret, 3 = inhibitor
   ['t', 'mid', 0, -30, 30], ['t', 'mid', 1, -58, 58], ['t', 'mid', 2, -84, 84], ['i', 'mid', 3, -100, 100],
@@ -301,9 +313,7 @@ const BLD_BLUE = [   // [kind, lane, tier, x, z]  tier 0 = outer … 2 = inhibit
   ['t', 'bot', 0, 52, 125], ['t', 'bot', 1, -10, 125], ['t', 'bot', 2, -62, 125], ['i', 'bot', 3, -92, 125],
   ['t', 'nex', 0, -99, 117], ['t', 'nex', 1, -117, 99],
 ];
-BLD_BLUE.forEach(b => { b[3] *= MS; b[4] *= MS; });
 const CAMP_BASE = [['blue', -78, 18], ['gromp', -102, -8], ['wolves', -66, -22]];
-CAMP_BASE.forEach(c => { c[1] *= MS; c[2] *= MS; });
 const CAMP_MIR = { blue: 'red', gromp: 'krugs', wolves: 'raptors' };
 const MON = {   // name: [hp, dmg, range, rate, radius, speed, gold, xp, buff]
   sentinel: [2000, 55, 3.5, 1.4, 1.6, 4.5, 70, 150, 'blue'], sentry: [600, 25, 3, 1.3, .9, 4.5, 15, 40],
@@ -338,7 +348,7 @@ const GROVE_SHARED_SIGHT = true, REVEAL_SECS = 3;
 const BUSH_HALF = [];   // Dota map: no bushes
 
 // ---- static map build (shared by every room) ----
-const GN = Math.round(150 * MS), CS = 2, GO = GN, grid = new Uint8Array(GN * GN);
+const GN = 150, CS = 2, GO = 150, grid = new Uint8Array(GN * GN);
 const cellOf = v => Math.floor((v + GO) / CS);
 const blockedCell = (i, j) => i < 0 || j < 0 || i >= GN || j >= GN || grid[j * GN + i] > 0;
 // Cliff wall (cells = 2): ONLY the drawn cliff face is solid, not the whole gorge. The wall runs from the foot of the cliff (rdn .8 -> riverGap = -.2*hw, where the
@@ -350,22 +360,23 @@ const blockedAt = (x, z) => { const i = cellOf(x), j = cellOf(z); if (!blockedCe
 function distSeg(px, pz, ax, az, bx, bz) { const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz; let t = l2 ? ((px - ax) * vx + (pz - az) * vz) / l2 : 0; t = clamp(t, 0, 1); return hyp(px - ax - vx * t, pz - az - vz * t); }
 function distPoly(px, pz, poly) { let d = 1e9; for (let i = 0; i < poly.length - 1; i++) d = Math.min(d, distSeg(px, pz, poly[i][0], poly[i][1], poly[i + 1][0], poly[i + 1][1])); return d; }
 // river model (mirrors the client's centerline) – used to keep lane-side rocks out of the water and to place bank hideouts
-const SQ2 = Math.SQRT2, RCP = [[-222, 0], [-190, -6], [-158.4, 0], [-128, -9], [-96, -4], [-63.6, 15], [-32, 8], [0, 0], [32, -8], [63.6, -15], [96, 4], [128, 9], [158.4, 0], [190, 6], [222, 0]].map(([t, d]) => [t * MS, d]);   // along-river positions scale, the meander amplitude stays (keeps the nests touching the water)
+const SQ2 = Math.SQRT2, RCP = [[-222, 0], [-190, -6], [-158.4, 0], [-128, -9], [-96, -4], [-63.6, 15], [-32, 8], [0, 0], [32, -8], [63.6, -15], [96, 4], [128, 9], [158.4, 0], [190, 6], [222, 0]];
 function dRiv(t) { const P = RCP, n = P.length; if (t <= P[0][0] || t >= P[n - 1][0]) return 0; let i = 0; while (t > P[i + 1][0]) i++;
   const t0 = P[i][0], d0 = P[i][1], t1 = P[i + 1][0], d1 = P[i + 1][1], m0 = i > 0 ? (d1 - P[i - 1][1]) / (t1 - P[i - 1][0]) : (d1 - d0) / (t1 - t0), m1 = i + 2 < n ? (P[i + 2][1] - d0) / (P[i + 2][0] - t0) : (d1 - d0) / (t1 - t0);
   const h = t1 - t0, s = (t - t0) / h, s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * d0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * d1 + (s3 - s2) * h * m1; }
-function hwRiv(t) { t /= MS; const a = Math.abs(t) - 63.6; return (10.2 + 2.4 * Math.sin(t * .03 + .5) + 1.3 * Math.sin(t * .073 + 1.3)) * (1 - .38 * Math.exp(-a * a / 420)) * (1.55 - .55 * Math.exp(-a * a / 600)); }
-const RT = 222 * MS, RCL = []; for (let t = -RT; t <= RT; t += 2) { const d = dRiv(t); RCL.push([(t + d) / SQ2, (t - d) / SQ2, hwRiv(t)]); }
+const RIVER_WIDEN = 3.5;   // extra half-width of the river; MUST match the client
+function hwRiv(t) { const a = Math.abs(t) - 63.6; return RIVER_WIDEN + (10.2 + 2.4 * Math.sin(t * .03 + .5) + 1.3 * Math.sin(t * .073 + 1.3)) * (1 - .38 * Math.exp(-a * a / 420)) * (1.55 - .55 * Math.exp(-a * a / 600)); }
+const RCL = []; for (let t = -222; t <= 222; t += 2) { const d = dRiv(t); RCL.push([(t + d) / SQ2, (t - d) / SQ2, hwRiv(t)]); }
 // true (euclidean) distance to the meandering centreline minus half-width: identical to what the client draws (rd - hw), so the cliff you see is the wall you hit. <0 = in the water
 let RG_HW = 10;   // half-width at the centreline point riverGap() last measured against
-const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.floor((t0 + RT) / 2) - 24), i1 = Math.min(RCL.length - 2, i0 + 50); let best = 1e9, bw = 10;
+const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.floor((t0 + 222) / 2) - 24), i1 = Math.min(RCL.length - 2, i0 + 50); let best = 1e9, bw = 10;
   for (let i = i0; i <= i1; i++) { const a = RCL[i], b = RCL[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz; let u = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; const dx = x - a[0] - vx * u, dz = z - a[1] - vz * u, d = dx * dx + dz * dz; if (d < best) { best = d; bw = a[2] + (b[2] - a[2]) * u; } }
   RG_HW = bw; return Math.sqrt(best) - bw; };
 const ROCKS = [];
 // DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
 const LANE_ROCKS = false, PLAIN_COVER = false;
 (function buildMap() {
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 * MS || Math.abs(z) > 146 * MS) grid[j * GN + i] = 1; }
+  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
   for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
     const half = LANE_W / 2 + 2.4;
     for (let i = 0, k = 0; i < poly.length - 1; i++) {
@@ -377,7 +388,7 @@ const LANE_ROCKS = false, PLAIN_COVER = false;
           const x = px - dz * half * side, z = pz + dx * half * side;
           if (hyp(x - NEX[0][0], z - NEX[0][1]) < 38 || hyp(x - NEX[1][0], z - NEX[1][1]) < 38) continue;
           let bad = false; for (const [o, p2] of Object.entries(LANES)) if (o !== ln && distPoly(x, z, p2) < LANE_W / 2 + 3.5) bad = true;
-          if (bad || Math.abs(x) > 143 * MS || Math.abs(z) > 143 * MS || riverGap(x, z) < 4.5) continue;
+          if (bad || Math.abs(x) > 143 || Math.abs(z) > 143 || riverGap(x, z) < 4.5) continue;
 
                   ROCKS.push([r1(x), r1(z), r1(3.1 + ((k * 7 + side * 3) % 5) * .16)]);
         }
@@ -388,12 +399,12 @@ const LANE_ROCKS = false, PLAIN_COVER = false;
     if (i >= 0 && j >= 0 && i < GN && j < GN && hyp(i * CS - GO + 1 - x, j * CS - GO + 1 - z) < r + .6) grid[j * GN + i] = 1;
 })();
 const BUSHES = (() => { const a = [], seen = new Set(); for (const [x, z, r] of BUSH_HALF) for (const f of [p => p, neg, ref2, p => neg(ref2(p))]) { const q = f([x, z]), k = Math.round(q[0]) + ',' + Math.round(q[1]); if (!seen.has(k)) { seen.add(k); a.push([q[0], q[1], r]); } } return a; })();
-const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (const [kk, p] of [[k, [x, z]], [CAMP_MIR[k], ref2([x, z])]]) { a.push([kk, p[0], p[1]]); a.push([kk, -p[0], -p[1]]); } { const dt = 63.6 * MS, dp = 6.08, dx = (dt + dp) / SQ2, dz = (dt - dp) / SQ2; a.push(['dragon', Math.round(dx * 10) / 10, Math.round(dz * 10) / 10], ['drovalt', -Math.round(dx * 10) / 10, -Math.round(dz * 10) / 10]); } return a; })();
+const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (const [kk, p] of [[k, [x, z]], [CAMP_MIR[k], ref2([x, z])]]) { a.push([kk, p[0], p[1]]); a.push([kk, -p[0], -p[1]]); } a.push(['dragon', 49.3, 40.7], ['drovalt', -49.3, -40.7]); return a; })();
 // ---- hiding groves: dense trees / stone clusters in the jungle (type 1 = trees, 2 = stones). Units inside are hidden unless the enemy has an ally nearby/inside. ----
 (function buildGroves() {
   let a = 424242; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], list = [];
   for (let tries = 0, n = 0; tries < 20000 && n < 8; tries++) {   // 8 isles x 4 symmetries = 32 tree isles
-    const x = (rn() * 2 - 1) * 135 * MS, z = (rn() * 2 - 1) * 135 * MS, r = 6.5 + rn() * 3.5, type = 1;
+    const x = (rn() * 2 - 1) * 135, z = (rn() * 2 - 1) * 135, r = 6.5 + rn() * 3.5, type = 1;
     if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (const [px, pz] of imgs) {
@@ -426,7 +437,7 @@ const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (con
 //   t = 0 and t = +-158 are the three lane crossings. The four jungle ramps are one-sided and point-mirrored (t,side) <-> (-t,-side):
 //   each team gets one ramp on ITS OWN bank next to the objective on its side (Drovalt t=-63.6 is on the blue bank, the Dragon t=+63.6 on the red bank)
 //   and one flank ramp on the far half of its bank. Everything else along the river is a sheer cliff: to get into the river you must come down one of these.
-const RAMP_T = [[0, 11, 0], [-35, 7.5, -1], [35, 7.5, 1], [-100, 7.5, 1], [100, 7.5, -1], [-158, 13, 0], [158, 13, 0]].map(([c, w, sd]) => [c * MS, w, sd]);
+const RAMP_T = [[0, 11, 0], [-35, 7.5, -1], [35, 7.5, 1], [-100, 7.5, 1], [100, 7.5, -1], [-158, 13, 0], [158, 13, 0]];
 const inRamp = (x, z) => { const t = (x + z) / SQ2; for (const [c, w, sd] of RAMP_T) if (Math.abs(t - c) < w - .8 && (!sd || ((x - z) / SQ2 - dRiv(t)) * sd > 0)) return true; for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + 1.5) return true; return false; };   // kept a little INSIDE the drawn slope so you never walk onto a visible drop
 const BAYS = () => CAMPS.filter(c => c[0] === 'dragon' || c[0] === 'drovalt');
 // ---- Dragon / Drovalt nests. The nest floor is at RIVER level (the client flattens it to the ford height) and is joined to the river by a wide mouth; only the elevated stone
@@ -450,43 +461,67 @@ function inNestWall(x, z) { for (const c of NESTS) { const [d, a] = nestPolar(c,
   }
 })();
 (function buildChasm() {
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const k = j * GN + i; if (grid[k]) continue; const x = i * CS - GO + 1, z = j * CS - GO + 1; { const g = riverGap(x, z); if (g < CLIFF_OUT + CLIFF_PAD && g > -.2 * RG_HW - CLIFF_PAD && !inRamp(x, z) && !inBay(x, z)) grid[k] = 2; }
+  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const k = j * GN + i; if (grid[k]) continue; const x = i * CS - GO + 1, z = j * CS - GO + 1; { const g = riverGap(x, z); if (g < CLIFF_OUT + CLIFF_PAD && g > -.2 * RG_HW - CLIFF_PAD && !inRamp(x, z) && !inBay(x, z)) grid[k] = 2; if (Math.abs(x + z) / SQ2 > 183 && g < 2) grid[k] = 1; }
     if (!grid[k] && (inNestWall(x, z) || inNestWall(x + 1, z) || inNestWall(x - 1, z) || inNestWall(x, z + 1) || inNestWall(x, z - 1))) grid[k] = 2; }
   for (let i = BUSHES.length - 1; i >= 0; i--) if (blockedAt(BUSHES[i][0], BUSHES[i][1])) BUSHES.splice(i, 1);
 })();
 // walking helpers
 function lineClear(ax, az, bx, bz) { const L = hyp(bx - ax, bz - az), n = Math.ceil(L / 1); for (let i = 1; i <= n; i++) { const t = i / n; if (blockedAt(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; }
 function nearestFree(i, j) { for (let r = 0; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && !blockedCell(i + di, j + dj)) return [i + di, j + dj]; return null; }
-function findPath(sx, sz, gx, gz) {
-  if (lineClear(sx, sz, gx, gz)) return [[gx, gz]];
-  const si = cellOf(sx), sj = cellOf(sz); let gi = cellOf(gx), gj = cellOf(gz);
+// stricter than lineClear (which is for sight): fine steps plus a body width on both sides, so routes do not shave corners and ramp edges
+function walkClear(ax, az, bx, bz) {
+  const L = hyp(bx - ax, bz - az); if (L < .01) return true; const n = Math.ceil(L / .6), px = -(bz - az) / L * .35, pz = (bx - ax) / L * .35;
+  for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (blockedAt(x, z) || blockedAt(x + px, z + pz) || blockedAt(x - px, z - pz)) return false; }
+  return true;
+}
+const cellMid = k => k * CS - GO + 1;
+// free cell to start from when standing on a wall lip / ramp edge: prefer one that can be walked to directly
+function escapeCell(x, z) {
+  const i = cellOf(x), j = cellOf(z); let best = null, bs = 1e9;
+  for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) {
+    if (blockedCell(i + di, j + dj)) continue; const cx = cellMid(i + di), cz = cellMid(j + dj), sc = hyp(cx - x, cz - z) + (walkClear(x, z, cx, cz) ? 0 : 50);
+    if (sc < bs) { bs = sc; best = [i + di, j + dj]; }
+  }
+  return best || nearestFree(i, j);
+}
+function safeLine(ax, az, bx, bz, cost) { const n = Math.ceil(hyp(bx - ax, bz - az) / 3); for (let i = 1; i <= n; i++) if (cost(ax + (bx - ax) * i / n, az + (bz - az) * i / n) > 0) return false; return true; }
+function findPath(sx, sz, gx, gz, cost) {
+  if (walkClear(sx, sz, gx, gz) && (!cost || safeLine(sx, sz, gx, gz, cost))) return [[gx, gz]];
+  let si = cellOf(sx), sj = cellOf(sz), moved = false; if (blockedCell(si, sj)) { const f = escapeCell(sx, sz); if (f) { [si, sj] = f; moved = true; } }
+  let gi = cellOf(gx), gj = cellOf(gz);
   if (blockedCell(gi, gj)) { const f = nearestFree(gi, gj); if (!f) return []; [gi, gj] = f; }
   const open = [], g = new Map(), from = new Map(), key = (i, j) => j * GN + i, h = (i, j) => { const dx = Math.abs(i - gi), dj = Math.abs(j - gj); return Math.max(dx, dj) + .414 * Math.min(dx, dj); };
   const push = (f, k) => { open.push([f, k]); let c = open.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (open[p][0] <= open[c][0]) break; [open[p], open[c]] = [open[c], open[p]]; c = p; } };
   const pop = () => { const top = open[0], last = open.pop(); if (open.length) { open[0] = last; let c = 0; for (;;) { let l = c * 2 + 1, r = l + 1, m = c; if (l < open.length && open[l][0] < open[m][0]) m = l; if (r < open.length && open[r][0] < open[m][0]) m = r; if (m === c) break; [open[m], open[c]] = [open[c], open[m]]; c = m; } } return top; };
-  const sk = key(si, sj); g.set(sk, 0); push(h(si, sj), sk); let found = false, it = 0;
-  while (open.length && it++ < 12000) {
+  const sk = key(si, sj); g.set(sk, 0); push(h(si, sj), sk); let found = false, it = 0, near = sk, nh = h(si, sj);
+  while (open.length && it++ < 30000) {
     const [, k] = pop(), ci = k % GN, cj = (k / GN) | 0; if (ci === gi && cj === gj) { found = true; break; }
+    { const d = h(ci, cj); if (d < nh) { nh = d; near = k; } }
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (blockedCell(ni, nj)) continue;
       if (di && dj && (blockedCell(ci + di, cj) || blockedCell(ci, cj + dj))) continue;
-      const nk = key(ni, nj), ng = g.get(k) + (di && dj ? 1.414 : 1); if (g.has(nk) && g.get(nk) <= ng) continue;
+      const nk = key(ni, nj), ng = g.get(k) + (di && dj ? 1.414 : 1) + (cost ? cost(cellMid(ni), cellMid(nj)) : 0); if (g.has(nk) && g.get(nk) <= ng) continue;
       g.set(nk, ng); from.set(nk, k); push(ng + h(ni, nj), nk);
     }
   }
-  if (!found) return [];
-  const pts = []; let k = key(gi, gj); while (k !== sk) { pts.push([(k % GN) * CS - GO + 1, ((k / GN) | 0) * CS - GO + 1]); k = from.get(k); } pts.reverse();
+  const pts = []; let k = found ? key(gi, gj) : near;   // unreachable goal: get as close as possible
+  while (k !== sk) { pts.push([(k % GN) * CS - GO + 1, ((k / GN) | 0) * CS - GO + 1]); k = from.get(k); } pts.reverse();
+  if (moved) pts.unshift([cellMid(si), cellMid(sj)]);
   const out = []; let cx = sx, cz = sz, i = 0;        // string pulling
-  while (i < pts.length) { let j = pts.length - 1; while (j > i && !lineClear(cx, cz, pts[j][0], pts[j][1])) j--; out.push(pts[j]); cx = pts[j][0]; cz = pts[j][1]; i = j + 1; }
-  if (blockedAt(gx, gz) === false && out.length) out[out.length - 1] = [gx, gz];
+  while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && (!walkClear(cx, cz, pts[j][0], pts[j][1]) || cost && !safeLine(cx, cz, pts[j][0], pts[j][1], cost))) j--; out.push(pts[j]); cx = pts[j][0]; cz = pts[j][1]; i = j + 1; }
+  if (found && !blockedAt(gx, gz) && out.length) out[out.length - 1] = [gx, gz];
   return out;
 }
 function stepMove(u, dx, dz, d) {
   const nx = u.x + dx * d, nz = u.z + dz * d;
-  if (u.gh) { u.x = Math.max(-147 * MS, Math.min(147 * MS, nx)); u.z = Math.max(-147 * MS, Math.min(147 * MS, nz)); return true; }   // ORB FORM: ignores walls
+  if (u.gh) { u.x = Math.max(-147, Math.min(147, nx)); u.z = Math.max(-147, Math.min(147, nz)); return true; }   // ORB FORM: ignores walls
   if (!blockedAt(nx, nz)) { u.x = nx; u.z = nz; return true; }
   if (!blockedAt(nx, u.z)) { u.x = nx; return true; }
   if (!blockedAt(u.x, nz)) { u.z = nz; return true; }
+  for (const a of [.6, -.6, 1.1, -1.1, 1.5, -1.5]) {   // glance off a corner / tip instead of stopping dead
+    const c = Math.cos(a), s = Math.sin(a), x = u.x + (dx * c - dz * s) * d, z = u.z + (dx * s + dz * c) * d;
+    if (!blockedAt(x, z)) { u.x = x; u.z = z; return true; }
+  }
   return false;
 }
 
@@ -496,7 +531,7 @@ const need = l => 200 + 90 * l;
 (function buildTreeCover() {
   let a = 777001; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))];
   for (let tries = 0, n = 0; tries < 30000 && n < 14; tries++) {
-    const x = (rn() * 2 - 1) * 138 * MS, z = (rn() * 2 - 1) * 138 * MS, r = 3.2;
+    const x = (rn() * 2 - 1) * 138, z = (rn() * 2 - 1) * 138, r = 3.2;
     if (Math.abs(x - z) < 24 || Math.abs(x + z) < 14 || blockedAt(x, z)) continue;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (let i = 0; i < 4 && !bad; i++) {
@@ -515,8 +550,8 @@ const need = l => 200 + 90 * l;
 (function buildExtraCamps() {
   let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
   const okAt = (px, pz, rl) => {
-    if (Math.abs(px) > 128 * MS || Math.abs(pz) > 128 * MS) return false;
-    if (riverGap(px, pz) < 20 - rl) return false;                                                    // never near the river
+    if (Math.abs(px) > 128 || Math.abs(pz) > 128) return false;
+    if (riverGap(px, pz) + RIVER_WIDEN < 20 - rl) return false;                                                    // never near the river
     for (const n of NEX) if (hyp(px - n[0], pz - n[1]) < 55) return false;
     for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + 14 - rl) return false;
     for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < 24 - rl) return false;
@@ -528,7 +563,7 @@ const need = l => 200 + 90 * l;
   for (const kind of ['sprites', 'golems']) {
     let done = false;
     for (let rl = 0; rl <= 6 && !done; rl += 3) for (let tries = 0; tries < 30000 && !done; tries++) {
-      const x = (rn() * 2 - 1) * 125 * MS, z = (rn() * 2 - 1) * 125 * MS; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
+      const x = (rn() * 2 - 1) * 125, z = (rn() * 2 - 1) * 125; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
       const imgs = mk.map(f => f([x, z]).map(v => Math.round(v * 10) / 10));
       if (!imgs.every(([px, pz]) => okAt(px, pz, rl))) continue;
       if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < 28))) continue;
@@ -556,7 +591,7 @@ const need = l => 200 + 90 * l;
       if (d < best) { best = d; bp = [qx, qz]; } }
     return [best, bp]; };
   const okStone = (x, z, own) => {
-    if (Math.abs(x) > 138 * MS || Math.abs(z) > 138 * MS || blockedAt(x, z) || riverGap(x, z) < SR + 4) return false;      // never in / at the river
+    if (Math.abs(x) > 138 || Math.abs(z) > 138 || blockedAt(x, z) || riverGap(x, z) + RIVER_WIDEN < SR + 4) return false;      // never in / at the river
     for (const n of NEX) if (hyp(x - n[0], z - n[1]) < 46) return false;
     for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + SR + 1.5) return false;      // the road itself stays free
     for (const c of CAMPS) if (c !== own && hyp(x - c[1], z - c[2]) < SR + 8) return false;
@@ -573,6 +608,7 @@ const need = l => 200 + 90 * l;
       const pts = [], half = c[0] === 'sprites' ? 2 : 1.5; for (let k = -half; k <= half; k++) { const a = base + k * .55, x = c[1] + Math.cos(a) * R, z = c[2] + Math.sin(a) * R; if (okStone(x, z, c)) pts.push([r1(x), r1(z)]); }
       if (pts.length >= 3 && (!best || pts.length > best.length)) best = pts; }
     if (!best) { console.log('camp screen skipped', c[0], c[1], c[2]); continue; }
+    c.screen = { x: Math.cos(base), z: Math.sin(base), lim: Math.min(...best.map(([x, z]) => (x - c[1]) * Math.cos(base) + (z - c[2]) * Math.sin(base))) - 1 };   // monsters stay on the camp side of this line
     for (const [x, z] of best) { ROCKS.push([x, z, SR]); placed.push([x, z]);
       for (let j = cellOf(z - SR - 1); j <= cellOf(z + SR + 1); j++) for (let i = cellOf(x - SR - 1); i <= cellOf(x + SR + 1); i++)
         if (i >= 0 && j >= 0 && i < GN && j < GN && hyp(i * CS - GO + 1 - x, j * CS - GO + 1 - z) < SR + .6) grid[j * GN + i] = 1; }
@@ -600,69 +636,6 @@ const need = l => 200 + 90 * l;
   console.log('stone cover zones:', cov);
   console.log('camp screens:', arcs, 'arcs,', ROCKS.length, 'stones');
 })();
-// ============================================================ FOREST (Dota-style jungle): solid walls of pine / oak trees between the lanes.
-// Trees are real obstacles (grid value 3 = blocks walking AND sight, so camps and ambushes hide behind forest walls). Rules:
-//   * mirrored 4 ways (same symmetry the groves use) so both halves get identical forests; * clearings stay around lanes, river, bases, camps, rocks and groves;
-//   * walking trails (camp <-> camp, camp <-> lane) are carved through the forest; * a flood fill then proves that nothing that was reachable before the forest is cut off.
-const FOREST = [];
-(function buildForest() {
-  const hs = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-  const vn = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
-    return hs(xi, zi) * (1 - u) * (1 - v) + hs(xi + 1, zi) * u * (1 - v) + hs(xi, zi + 1) * (1 - u) * v + hs(xi + 1, zi + 1) * u * v; };
-  const fb = (x, z) => vn(x * .045 + 3.1, z * .045 + 1.7) * .62 + vn(x * .11 + 7, z * .11 + 3) * .38;
-  const dens = (x, z) => (fb(x, z) + fb(-x, -z) + fb(-z, -x) + fb(z, x)) / 4;                  // symmetric density field
-  const imgsOf = (x, z) => [[x, z], [-x, -z], [-z, -x], [z, x]];
-  const SP = 3.3, TR = 1.7, BIG = new Set(['dragon', 'drovalt']);
-  // --- walking trails kept free of trees: camp <-> its 2 nearest camps, camp <-> nearest lane point ---
-  const small = CAMPS.filter(c => !BIG.has(c[0])), trails = [];
-  const nearOnPoly = (px, pz) => { let best = 1e9, bp = null; for (const poly of Object.values(LANES)) for (let i = 0; i < poly.length - 1; i++) { const a = poly[i], b = poly[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz; const t = clamp(((px - a[0]) * vx + (pz - a[1]) * vz) / l2, 0, 1), qx = a[0] + vx * t, qz = a[1] + vz * t, d = hyp(px - qx, pz - qz); if (d < best) { best = d; bp = [qx, qz]; } } return [best, bp]; };
-  small.forEach((c, i) => {
-    small.map((o, j) => [hyp(c[1] - o[1], c[2] - o[2]), j]).filter(q => q[1] !== i).sort((p, q) => p[0] - q[0]).slice(0, 2).forEach(([d, j]) => { if (d < 60) trails.push([c[1], c[2], small[j][1], small[j][2]]); });
-    const [d, p] = nearOnPoly(c[1], c[2]); if (d < 80) trails.push([c[1], c[2], p[0], p[1]]); });
-  const tDist = (x, z) => { let d = 1e9; for (const s of trails) d = Math.min(d, distSeg(x, z, s[0], s[1], s[2], s[3])); return d; };
-  const eligible = (x, z) => {
-    if (Math.abs(x) > 145 * MS || Math.abs(z) > 145 * MS) return false;
-    if (hyp(x - NEX[0][0], z - NEX[0][1]) < 46 || hyp(x - NEX[1][0], z - NEX[1][1]) < 46) return false;
-    const edge = Math.max(Math.abs(x), Math.abs(z)) >= 134 * MS;
-    for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + (edge ? 4.5 : 5)) return false;
-    if (Math.abs(x - z) < 20 || Math.abs(x + z) < 15 || riverGap(x, z) < 7) return false;
-    for (const c of CAMPS) if (hyp(x - c[1], z - c[2]) < (BIG.has(c[0]) ? 24 : 9.5)) return false;
-    for (const b of BUSHES) if (hyp(x - b[0], z - b[1]) < b[2] + 2.4) return false;
-    for (const r of ROCKS) if (hyp(x - r[0], z - r[1]) < (r[2] || 2) + 2.2) return false;
-    if (blockedAt(x, z) || tDist(x, z) < 5) return false;
-    return true;
-  };
-  // --- candidate lattice points (one per orbit, mirrored later), density field decides where the forest stands ---
-  const cand = [], K = Math.floor(146 * MS / SP);
-  for (let i = -K; i <= K; i++) for (let j = -K; j <= K; j++) {
-    const im = [[i, j], [-i, -j], [-j, -i], [j, i]]; if (im.some(q => q[0] < i || (q[0] === i && q[1] < j))) continue;   // orbit owner only
-    const jx = (hs(i, j) - .5) * 1.6, jz = (hs(j + 9, i + 4) - .5) * 1.6, x = i * SP + jx, z = j * SP + jz;
-    const dn = dens(x, z), edge = Math.max(Math.abs(x), Math.abs(z)) >= 134 * MS;
-    cand.push({ x, z, dn, edge, s: .92 + hs(i + 2, j + 5) * .34 }); }
-  const vals = cand.filter(c => !c.edge).map(c => c.dn).sort((a, b) => a - b), thr = vals[Math.floor(vals.length * .42)];   // ~58 % of the free jungle is forest (clearings come from the exclusions + low-density gaps)
-  const seen = new Set();
-  for (const c of cand) {
-    if (!(c.edge || c.dn >= thr)) continue;
-    const ims = imgsOf(c.x, c.z); if (!ims.every(p => eligible(p[0], p[1]))) continue;
-    for (const p of ims) { const k = Math.round(p[0] * 4) + ',' + Math.round(p[1] * 4); if (seen.has(k)) continue; seen.add(k); FOREST.push([Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(c.s * 100) / 100]); } }
-  // --- mark the grid (value 3), then prove connectivity ---
-  const mark = () => { for (let k = 0; k < grid.length; k++) if (grid[k] === 3) grid[k] = 0;
-    for (const [x, z, s] of FOREST) { const r = TR * s + 1.0, i0 = cellOf(x - r), i1 = cellOf(x + r), j0 = cellOf(z - r), j1 = cellOf(z + r);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (i < 0 || j < 0 || i >= GN || j >= GN) continue; const cx = i * CS - GO + 1, cz = j * CS - GO + 1; if (hyp(cx - x, cz - z) <= r && grid[j * GN + i] === 0) grid[j * GN + i] = 3; } } };
-  const reach = (sx, sz) => { const seenC = new Uint8Array(GN * GN); const s0 = nearestFree(cellOf(sx), cellOf(sz)); if (!s0) return seenC; const q = [s0[1] * GN + s0[0]]; seenC[q[0]] = 1;
-    for (let h = 0; h < q.length; h++) { const k = q[h], ci = k % GN, cj = (k / GN) | 0;
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (blockedCell(ni, nj)) continue; if (di && dj && (blockedCell(ci + di, cj) || blockedCell(ci, cj + dj))) continue; const nk = nj * GN + ni; if (!seenC[nk]) { seenC[nk] = 1; q.push(nk); } } }
-    return seenC; };
-  const targets = [...CAMPS.map(c => [c[1], c[2]]), ...BLD_BLUE.flatMap(b => [[b[3], b[4]], neg([b[3], b[4]])]), NEX[0], NEX[1], FOUNT[0], FOUNT[1]];
-  const at = (m, p) => { const f = nearestFree(cellOf(p[0]), cellOf(p[1])); return f ? m[f[1] * GN + f[0]] : 0; };
-  const saved = FOREST.splice(0); mark(); const base = reach(NEX[0][0], NEX[0][1]); const ok0 = targets.map(p => at(base, p)); FOREST.push(...saved);
-  let fixes = 0;
-  for (let pass = 0; pass < 10; pass++) {
-    mark(); const m = reach(NEX[0][0], NEX[0][1]); const bad = targets.filter((p, i) => ok0[i] && !at(m, p)); if (!bad.length) break;
-    for (const p of bad) { const [, q] = nearOnPoly(p[0], p[1]); fixes++; for (let i = FOREST.length - 1; i >= 0; i--) if (distSeg(FOREST[i][0], FOREST[i][1], p[0], p[1], q[0], q[1]) < 7) FOREST.splice(i, 1); } }
-  mark();
-  console.log('forest trees:', FOREST.length, '| cells:', grid.reduce((n, v) => n + (v === 3 ? 1 : 0), 0), '| corridor fixes:', fixes);
-})();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 // fewer plain bushes deep in the jungle: drop the 4 mid-jungle ones (radius 5, ~60m from every lane). Done last so grove / camp / tree placement above is exactly as before.
@@ -672,8 +645,15 @@ const TREE_REGROW = 20, TREE_IDX = [];
 // A tree only falls in a real fight: it needs TREE_HITS distinct spell hits (TREE_HITS_GROVE for a grove) inside TREE_WINDOW seconds, AND at least one hit from EACH team, so one side can never clear cover alone.
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
-const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, ft: FOREST, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
+const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
+// third spell of every set (spells 3, 6, 9, 12 of each role): 2% shorter cooldown
+SPELLS.forEach((a, i) => { if (i % 3 === 2) a.cd = Math.round(a.cd * 98) / 100; });
+const JG_FARM_AT = 480;   // bot marksman stays out of the jungle before 8:00
+// bots fill the 7th item slot too: the first of these their build does not already have
+for (const [role, names] of Object.entries({ mage: ['Archmage Diadem', 'Void Prism'], front: ['Sunforged Aegis', 'Frostguard Mantle'], late: ['Lastlight Longbow', 'Skyfall Longbow'], support: ['Lifeline Reliquary', 'Starfall Mantle'], jungle: ['Sunforged Aegis', 'Titan Heart'] })) {
+  const b = BOT_BUILDS[role], extra = names.map(itemId).find(i => !b.includes(i)); if (b.length < MAXI && extra !== undefined) b.push(extra);
+}
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
 
 class Game {
   constructor(id) {
@@ -689,9 +669,9 @@ class Game {
     for (const team of [0, 1]) for (const [k, ln, tier, x, z] of BLD_BLUE) {
       const p = team ? neg([x, z]) : [x, z];
       const b = { id: this.nid++, kind: k, team, lane: ln, tier, x: p[0], z: p[1], alive: true, atkT: 0, tg: 0, stk: 0, ar: 45, mr: 45, respT: 0 };
-      b.maxhp = b.hp = k === 'i' ? 2500 : tier === 0 ? 2800 : tier === 1 ? 3000 : tier === 2 ? 3200 : 2400; b.r = k === 'i' ? 3 : 2.6; this.blds.push(b);
+      b.maxhp = b.hp = k === 'i' ? 5500 : ln === 'nex' ? 5900 : tier === 0 ? 2800 : tier === 1 ? 3000 : 3200; b.r = k === 'i' ? 3 : 2.6; this.blds.push(b);
     }
-    for (const team of [0, 1]) { const p = NEX[team]; this.blds.push({ id: this.nid++, kind: 'n', team, lane: 'nex', tier: 9, x: p[0], z: p[1], alive: true, hp: 14000, maxhp: 14000, ar: 95, mr: 95, r: 4.5 }); }
+    for (const team of [0, 1]) { const p = NEX[team]; this.blds.push({ id: this.nid++, kind: 'n', team, lane: 'nex', tier: 9, x: p[0], z: p[1], alive: true, hp: 16000, maxhp: 16000, ar: 95, mr: 95, r: 4.5 }); }
     for (const b of this.blds) { const nx = b.kind === 't' && b.lane === 'nex'; b.range = nx ? 23 : 17.5; b.dmg = b.kind !== 't' ? 0 : nx ? 240 : 160; }
     for (let i = 0; i < CAMPS.length; i++) { const [kind, x, z] = CAMPS[i]; this.camps.push({ kind, x, z, mons: [], respT: CAMP_FIRST[kind], id: i }); }
     for (const p of this.players.values()) { this.heroes.push(p.hero); if (p.hero && p.hero.id >= this.nid) this.nid = p.hero.id + 1; }   // FIX: never hand out an id a returning human hero already owns
@@ -709,20 +689,42 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dmgH: 0, healed: 0, tk: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
   }
+  potStart(h, it) {   // start / refresh the potion countdown and give its stats back
+    const m0 = h.maxhp; h.pt = { id: it, until: this.t + POT_DUR, on: true, pend: false }; this.calc(h);
+    if (h.maxhp > m0) h.hp += h.maxhp - m0;
+    const B = h.fx.barrier; if (B && !(h.sh[1] > this.t && h.sh[0] >= B)) h.sh = [B, this.t + 99999];
+  }
+  potEnd(h, msg) {   // effects end (time ran out, death or sold). The empty bottle stays in the slot until sold or bought again.
+    if (!h.pt || !h.pt.on) return; h.pt.on = false; h.pt.pend = false; h.dirty = true;
+    if (h.sh && h.sh[1] > this.t + 5000) h.sh = [0, 0];   // drop the barrier (spell shields never last this long)
+    if (msg && h.p) this.to(h.p, { t: 'ev', k: 'msg', s: msg });
+  }
+  buyPotion(h, p, it) {
+    const d = ITEMS[it], pt = h.pt, msg = s => this.to(p, { t: 'ev', k: 'msg', s });
+    if (h.lvl < POT_MIN_LVL) { msg('Potions unlock at level ' + POT_MIN_LVL + '.'); return; }
+    if (pt && pt.id !== it && pt.on) { msg('Sell your current potion first: only one potion at a time.'); return; }
+    if (pt && pt.on) { const l = Math.ceil(pt.until - this.t); msg('This potion is still active (' + Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0') + ' left). Buy it again when it ends.'); return; }
+    if (pt && pt.pend) { msg('Already bought: it starts when you respawn.'); return; }
+    if (h.gold < d[2]) { msg('Not enough gold.'); return; }
+    h.gold -= d[2];
+    if (h.dead) { h.pt = { id: it, until: 0, on: false, pend: true }; msg('Potion bought: it starts when you respawn.'); }
+    else { this.potStart(h, it); msg(d[0] + ' active for 7:00.'); }
+  }
   calc(h) {
     const c = CH[h.ch], L = h.lvl - 1, s = { ap: 0, hp: 0, ar: 0, mr: 0, mp: 0, ms: 0, hpr: 0, cdr: 0, mpen: 0, apPct: 0, ad: 0 }, fx = {};
     for (const it of h.items) if (it != null) { const st = ITEMS[it][3]; for (const k in st) { if (k in s) s[k] += st[k]; else fx[k] = (fx[k] || 0) + st[k]; } }
+    if (h.pt && h.pt.on) { const st = ITEMS[h.pt.id][3]; for (const k in st) { if (k in s) s[k] += st[k]; else fx[k] = (fx[k] || 0) + st[k]; } }   // the active potion adds its stats like an item
     h.fx = fx;
     const B = h.buffs, bonusAp = (B.dv > this.t ? DV.buffDmg : 0), dm = 1 + .05 * this.drag[h.team];
     let majorN = 0; for (const it of h.items) if (it != null && MAJOR_ITEM(ITEMS[it])) majorN++;
     const lvHp = 50 * Math.max(0, h.lvl - 6), itemHp = 10 * majorN;    // +50 max HP every level from 7, +10 max HP per major magic / effect item
     h.maxhp = Math.round((c.hp[0] + c.hp[1] * L + s.hp + lvHp + itemHp) * (1 + .03 * this.drag[h.team]));
-    h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp);
+    h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp) + 300 + 20 * L;   // every champion: +300 mana, plus 20 per level gained
     h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1);
     if (h.role === 'late') h.ad += 3 * L + (h.lvl > 10 ? 5 * (h.lvl - 10) : 0);                    // LATE BLOOM passive: scales hard with level
     if (fx.bloom) h.ad += 2 * fx.bloom * h.lvl;                                                  // Skyfall Longbow
@@ -730,6 +732,7 @@ class Game {
     h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);   // SWIFT: +25% move speed
      h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0) + (B.vigor > this.t ? h.maxmp * .012 : 0);   // VIGOR: +1.5% max HP and +1.2% max mana per second
     if (B.vigor > this.t) h.hpr += h.maxhp * .015;
+    if (fx.mps) h.mpr += fx.mps;   // potion: +mana per second
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
     if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
@@ -739,6 +742,7 @@ class Game {
     }
     if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
     h.cdr = Math.min(.4, s.cdr + (B.blue > this.t ? .1 : 0)); h.mpen = s.mpen; h.dmgMul = dm * (B.red > this.t ? 1.1 : 1);
+    h.maxhp += 500 + 50 * (h.lvl - 1);   // every champion: +500 HP, plus 50 per level gained
     if (h.hp > h.maxhp) h.hp = h.maxhp; h.dirty = false;
   }
   addHuman(p, name, ch, role) {
@@ -764,7 +768,7 @@ class Game {
     const pool = botsOf(team);
     const h = (role === 'jungle' ? pool.find(q => q.slot === 4) : null) || pool.find(q => SLOT_ROLE[q.slot] === role) || pool[0];
     if (!h) return null;
-    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.buffs = {}; h.dirty = true; this.calc(h);
+    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.pt = null; h.sh = [0, 0]; h.buffs = {}; h.dirty = true; this.calc(h);
     h.hp = h.maxhp; h.mp = h.maxmp;
     h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
     return h;
@@ -846,6 +850,8 @@ class Game {
     if (ty === 'm' && src && src.mpen) res *= 1 - src.mpen;
     if (ty === 'p' && tgt.shred && tgt.shred.until > this.t) res *= 1 - Math.min(.4, tgt.shred.n * .08);   // Sunder: stacking armor shred
     if (ty === 'p' && src && src.fx && src.fx.apen) res *= 1 - Math.min(.6, src.fx.apen);                 // Sunder Tips: armor penetration
+    if (ty === 'm' && src && src.fx && src.fx.fmp) res = Math.max(0, res - src.fx.fmp);                    // Piercing Potion: FLAT magic penetration (applied after % pen)
+    if (ty === 'p' && src && src.fx && src.fx.fap) res = Math.max(0, res - src.fx.fap);                    // Piercing Potion: FLAT armor penetration
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind && src && src.cls === 'h' && src.role === 'late') amt *= LATE_BLD;   // Late Bloom: -25% damage to buildings
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
@@ -902,7 +908,8 @@ class Game {
       u.alive = false; u.hp = 0; const team = 1 - u.team; if (killer && u.kind === 't') killer.tk = (killer.tk || 0) + 1;
       this.emit({ k: 'bd', id: u.id, kind: u.kind, team: u.team, lane: u.lane }, null, null);
       for (const h of this.heroes) if (h.team === team) { if (h === killer) this.give(h, u.kind === 't' ? 250 : 50, u.x, u.z); else this.give(h, u.kind === 't' ? 70 : 20, u.x, u.z); }
-      if (u.kind === 'i') u.respT = 240;
+      // inhibitors (no attack) come back: 5 min, then 8, 11, 14... (+3 per takedown of that inhibitor). Turrets stay down.
+      if (u.kind === 'i') { u.downs = (u.downs || 0) + 1; u.respT = 300 + 180 * (u.downs - 1); }
       if (u.kind === 'n') { this.phase = 'end'; this.winner = team; this.endT = 0; this.emit({ k: 'fin', w: team, nt: u.team, x: r1(u.x), z: r1(u.z), all: 1 }); this.sendScore(); }
       return;
     }
@@ -926,7 +933,7 @@ class Game {
     }
   }
   killHero(v, src) {
-    if (v.chan && v.chan.tgt) v.chan.tgt.revBy = 0; v.chan = null; v.revBy = 0; v.inv = 0; v.dead = true; v.hp = 0; v.respT = clamp(5 + v.lvl * 2.4 + this.t / 60 * .5, 6, 50); v.d++; v.rc = 0; v.dash = null; v.path = []; v.chase = 0; v.dir = null;
+    if (v.chan && v.chan.tgt) v.chan.tgt.revBy = 0; v.chan = null; v.revBy = 0; v.inv = 0; v.dead = true; this.potEnd(v, 'You died: potion effects lost. Buy the same potion again to get them back.'); v.hp = 0; v.respT = clamp(5 + v.lvl * 2.4 + this.t / 60 * .5, 6, 50); v.d++; v.rc = 0; v.dash = null; v.path = []; v.chase = 0; v.dir = null;
     const killer = src && src.cls === 'h' ? src : null, st = src ? src.team : 1 - v.team;
     const assists = this.heroes.filter(h => h.team === st && h !== killer && v.hitBy.has(h.id) && this.t - v.hitBy.get(h.id) < 10);
     let first = false, extra = '', shut = v.streak >= 3;
@@ -1321,7 +1328,7 @@ class Game {
     for (let i = this.spawnQ.length - 1; i >= 0; i--) if (this.spawnQ[i].t <= t) { const s = this.spawnQ.splice(i, 1)[0]; this.mkMinion(s.team, s.ln, s.kd); }
     for (const c of this.camps) if (!c.mons.length) { c.respT -= dt; if (c.respT <= 0) this.spawnCamp(c); }
     for (const b of this.blds) if (b.kind === 'n' && b.alive && b.hp < b.maxhp && this.t - (b.lastHit || -99) > 8) b.hp = Math.min(b.maxhp, b.hp + 60 * dt);   // nexus slowly mends if left alone: pushes must be committed
-    for (const b of this.blds) if (b.kind === 'i' && !b.alive) { b.respT -= dt; if (b.respT <= 0) { b.alive = true; b.hp = b.maxhp; } }
+    for (const b of this.blds) if (!b.alive && b.respT > 0) { b.respT -= dt; if (b.respT <= 0) { b.alive = true; b.hp = b.maxhp; } }
     // heroes
     for (const h of this.heroes) this.tickHero(h, dt);
     for (const m of this.minions.slice()) this.tickMinion(m, dt);
@@ -1389,8 +1396,12 @@ class Game {
   }
   tickHero(h, dt) {
     const t = this.t;
-    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
+    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); if (h.pt && h.pt.pend) this.potStart(h, h.pt.id); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
     if (h.dirty) this.calc(h);
+    if (h.pt && h.pt.on) {   // POTION: 7 minute countdown; the BARRIER shield refills after BARRIER_DELAY s without damage
+      if (t >= h.pt.until) this.potEnd(h, 'Your potion wore off. Buy it again to refresh it.');
+      else { const B = h.fx.barrier; if (B && t - h.lastDmg > BARRIER_DELAY && !(h.sh[1] > t && h.sh[0] >= B)) h.sh = [B, t + 99999]; }
+    }
     this.tickFront(h, dt);
     if (h.ccImm > t) { h.stun = 0; h.root = 0; h.air = 0; h.kb = null; h.slow = [0, 0]; h.bn = null; h.curse = null; h.melt = null; }   // PURIFY: immune to every debuff / crowd control for 3s
     if (!h.gh && blockedAt(h.x, h.z)) { const c = nearestFree(cellOf(h.x), cellOf(h.z)); if (c) { h.x = c[0] * CS - GO + 1; h.z = c[1] * CS - GO + 1; h.path = []; h.kb = null; } }
@@ -1425,7 +1436,17 @@ class Game {
     if (h.gh && h.path.length > 1) h.path = [h.path[h.path.length - 1]];   // ORB FORM: straight line, no path-finding around walls
     if (h.path.length) { h.rc = 0; this.follow(h, ms, dt); }
   }
+  unstick(h) {   // walking but going nowhere: detour through open ground; if that fails too, a bot hops to it
+    const t = this.t; if (!(t - h.stkSeen < .2)) { h.stkT = t; h.stkX = h.x; h.stkZ = h.z; h.stkN = 0; } h.stkSeen = t;
+    if (t - h.stkT < .7) return;
+    if (hyp(h.x - h.stkX, h.z - h.stkZ) < 1) {
+      const f = escapeCell(h.x + rnd(-3, 3), h.z + rnd(-3, 3));
+      if (f) { const x = cellMid(f[0]), z = cellMid(f[1]); if (++h.stkN >= 3 && h.bot && hyp(x - h.x, z - h.z) < 6) { h.x = x; h.z = z; h.stkN = 0; h.path = []; } else { h.path = [[x, z]]; h.pathT = t + .5; } }
+    } else h.stkN = 0;
+    h.stkT = t; h.stkX = h.x; h.stkZ = h.z;
+  }
   follow(h, ms, dt) {
+    this.unstick(h);
     let left = ms * dt; while (left > 0 && h.path.length) {
       const [px, pz] = h.path[0], d = hyp(px - h.x, pz - h.z);
       if (d < .15) { h.path.shift(); continue; } const s = Math.min(d, left); h.f = Math.atan2(pz - h.z, px - h.x); if (!stepMove(h, (px - h.x) / d, (pz - h.z) / d, s)) { h.path = []; break; } left -= s; if (s >= d - .01) h.path.shift();
@@ -1544,20 +1565,40 @@ class Game {
     const d = hyp(wp[0] - m.x, wp[1] - m.z); if (d < 2.5) { m.wp++; return; }
     m.f = Math.atan2(wp[1] - m.z, wp[0] - m.x); stepMove(m, (wp[0] - m.x) / d, (wp[1] - m.z) / d, m.spd * dt);
   }
+  // where a jungle monster may stand: near home, never behind its camp stones; Dragon / Drovalt stay inside their nest and its opening
+  monArea(m, x, z) {
+    if (blockedAt(x, z)) return false; if (hyp(x - m.hx, z - m.hz) < 2) return true;
+    const c = m.camp; if (c.kind === 'dragon' || c.kind === 'drovalt') return inBay(x, z) && hyp(x - m.hx, z - m.hz) < 16;
+    if (c.screen === undefined) c.screen = (CAMPS.find(q => q[1] === c.x && q[2] === c.z) || {}).screen || null;
+    const s = c.screen; return hyp(x - m.hx, z - m.hz) < 14 && (!s || (x - c.x) * s.x + (z - c.z) * s.z < s.lim);
+  }
+  monWalk(m, gx, gz, sp, fenced) {   // path around stones and ledges instead of pushing straight into them
+    if (!m.path || !m.path.length || this.t - m.pathT > .5) { m.path = findPath(m.x, m.z, gx, gz); m.pathT = this.t; }
+    while (m.path.length && hyp(m.path[0][0] - m.x, m.path[0][1] - m.z) < .2) m.path.shift();
+    if (!m.path.length) return false;
+    const [px, pz] = m.path[0], d = hyp(px - m.x, pz - m.z), x = m.x, z = m.z; if (!stepMove(m, (px - x) / d, (pz - z) / d, Math.min(sp, d))) { m.path = []; return false; }
+    if (fenced && !this.monArea(m, m.x, m.z) && this.monArea(m, x, z)) { const nx = m.x, nz = m.z; m.x = x; m.z = z; if (this.monArea(m, nx, z)) m.x = nx; else if (this.monArea(m, x, nz)) m.z = nz; else return false; }
+    return true;
+  }
   tickMon(m, dt) {
     if (m.kb) { this.stepKb(m, dt); return; }
     if (m.stun > this.t || m.root > this.t) return; m.atkT = Math.max(0, m.atkT - dt);
     let tg = m.tg ? this.byId(m.tg) : null;
-    if (tg && (tg.dead || tg.hp <= 0 || hyp(tg.x - m.hx, tg.z - m.hz) > 24)) { tg = null; m.tg = 0; m.back = true; }
+    if (tg && (tg.dead || tg.hp <= 0 || hyp(tg.x - m.hx, tg.z - m.hz) > 24)) { tg = null; m.tg = 0; m.back = true; m.path = []; m.backT = 0; }
     if (!tg && !m.back) {
       for (const h of this.heroes) if (!h.dead && hyp(h.x - m.x, h.z - m.z) < (m.hit ? 14 : 5.5)) { tg = h; m.tg = h.id; for (const o of m.camp.mons) if (!o.tg) o.tg = h.id; break; }
     }
     if (m.hit && this.t - m.hit > 6) m.hit = 0;
-    if (m.back) { const d = hyp(m.hx - m.x, m.hz - m.z); m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .2 * dt); if (d < .5) { m.back = false; } else stepMove(m, (m.hx - m.x) / d, (m.hz - m.z) / d, m.spd * 1.6 * dt); return; }
+    if (m.back) { const d = hyp(m.hx - m.x, m.hz - m.z); m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .2 * dt); m.backT = (m.backT || 0) + dt;
+      if (d < .5 || m.backT > 7) { m.x = m.hx; m.z = m.hz; m.back = false; m.path = []; m.backT = 0; } else this.monWalk(m, m.hx, m.hz, m.spd * 1.6 * dt); return; }
     if (!tg) return;
     const d = hyp(tg.x - m.x, tg.z - m.z); m.f = Math.atan2(tg.z - m.z, tg.x - m.x);
-    if (d <= m.range + m.rad * .5) { if (m.atkT <= 0) { m.atkT = m.rate; const tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: 0, c: -9, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z); this.q.push({ t: this.t + .25, fn: () => { if (tgt.hp > 0 && !tgt.dead) this.dealDmg(m, tgt, m.dmg * (1 + this.t / 1500), 'p', { aa: 1 }); } }); } return; }
-    stepMove(m, (tg.x - m.x) / d, (tg.z - m.z) / d, m.spd * dt);
+    if (d <= m.range + m.rad * .5) { m.noReach = 0; if (m.atkT <= 0) { m.atkT = m.rate; const tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: 0, c: -9, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z); this.q.push({ t: this.t + .25, fn: () => { if (tgt.hp > 0 && !tgt.dead) this.dealDmg(m, tgt, m.dmg * (1 + this.t / 1500), 'p', { aa: 1 }); } }); } return; }
+    const moved = this.monWalk(m, tg.x, tg.z, m.spd * dt, true); m.noReach = moved ? 0 : (m.noReach || 0) + dt;
+    if (m.noReach > 1) {   // target is outside the habitat: switch to someone reachable, else go home
+      const o = this.heroes.find(h => !h.dead && h !== tg && hyp(h.x - m.x, h.z - m.z) <= m.range + m.rad * .5);
+      if (o) { m.tg = o.id; m.noReach = 0; } else if (m.noReach > 5) { m.tg = 0; m.back = true; m.path = []; m.backT = 0; m.noReach = 0; }
+    }
   }
   tickTurret(b, dt) {
     b.atkT = Math.max(0, b.atkT - dt); let tg = b.tg ? this.byId(b.tg) : null;
@@ -1702,23 +1743,333 @@ class Game {
     else { h.chase = 0; if (dMv > 5 && (!h.path.length || t - (h.pathT || 0) > 1)) { const k = 3 / Math.max(1, hyp(f[0] - mv.x, f[1] - mv.z)); h.path = findPath(h.x, h.z, mv.x + (f[0] - mv.x) * k + rnd(-1, 1), mv.z + (f[1] - mv.z) * k + rnd(-1, 1)); h.pathT = t; } }
     return true;
   }
+  // ---------- BASE DEFENSE: once an own inhibitor is down, come home whenever enemies push in ----------
+  baseThreat(team) {
+    const C = this.thr || (this.thr = []); if (C[team] && this.t < C[team].until) return C[team].v;
+    let v = null; const down = this.blds.filter(b => b.team === team && b.kind === 'i' && !b.alive);
+    if (down.length) {
+      const n = NEX[team], R = Math.max(...this.blds.filter(b => b.team === team && b.kind === 'i').map(b => hyp(b.x - n[0], b.z - n[1]))) + 25, inR = u => hyp(u.x - n[0], u.z - n[1]) < R;
+      const mins = this.minions.filter(m => m.team !== team && m.hp > 0 && inR(m)), foes = this.heroes.filter(e => e.team !== team && !e.dead && inR(e) && this.seen(team, e.x, e.z, e));
+      if (foes.length || mins.length >= 9 || mins.some(m => hyp(m.x - n[0], m.z - n[1]) < 30)) v = { n, R, mins, foes };   // a few stray minions do not call everyone home
+    }
+    C[team] = { until: this.t + .5, v }; return v;
+  }
+  botClear(h, tg, d) {   // normal damage spells on monsters / minions; third spells are saved for champions
+    if (h.mp < h.maxmp * .3) return;
+    const base = ROLE_BASE[h.role || 'mage'];
+    for (let i = base; i < base + 12; i++) { const a = SPELLS[i]; if (i % 3 !== 2 && ['line', 'circle', 'zap', 'burst', 'lbuf'].includes(a.k) && d <= (a.rng || this.atkRng(h)) && this.botGo(h, i, tg.x, tg.z, tg.id)) return; }
+  }
+  // way home that avoids standing enemy turrets, visible enemies and enemy waves: jungle when a lane is dangerous, the lane when it is clear
+  escapePath(h) {
+    const f = FOUNT[h.team], bad = [];
+    for (const b of this.blds) if (b.team !== h.team && b.alive && b.kind === 't') bad.push([b.x, b.z, b.range + 3, 25]);
+    for (const e of this.heroes) if (e.team !== h.team && !e.dead && this.seen(h.team, e.x, e.z, e)) bad.push([e.x, e.z, 18, 8]);
+    for (const m of this.minions) if (m.team !== h.team && hyp(m.x - h.x, m.z - h.z) < 70) bad.push([m.x, m.z, 9, 3]);
+    return findPath(h.x, h.z, f[0], f[1], (x, z) => { let c = 0; for (const [bx, bz, r, w] of bad) if ((x - bx) * (x - bx) + (z - bz) * (z - bz) < r * r && w > c) c = w; return c; });
+  }
+  // chase freely, but pass at most 2 standing enemy turrets, never into the core, and break off when nearly dead
+  botNoOverchase(h) {
+    const t = this.t, e = h.chase && this.heroes.find(q => q.id === h.chase && q.team !== h.team);
+    const zone = this.blds.filter(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(h.x - b.x, h.z - b.z) < b.range + 2);
+    if (!e) { if (!zone.length && t - (h.huntSeen || 0) > 4) { h.huntId = 0; h.passed = null; } return; }
+    const d = hyp(e.x - h.x, e.z - h.z), inRange = d <= this.atkRng(h) + .5, n = NEX[1 - h.team];
+    if (h.huntId !== e.id) { h.huntId = e.id; h.huntT = t; h.huntD = d; if (!h.passed || t - (h.huntSeen || 0) > 4) h.passed = new Set(); }
+    h.huntSeen = t; for (const b of zone) h.passed.add(b.id);
+    if (inRange || d < h.huntD - 3) { h.huntT = t; h.huntD = d; }   // still catching up: keep going
+    const backed = this.minions.some(m => m.team === h.team && hyp(m.x - e.x, m.z - e.z) < 16);
+    const tooDeep = h.passed.size > 2 || (hyp(e.x - n[0], e.z - n[1]) < 40 && !backed);
+    const hurt = h.hp < h.maxhp * .3 && !(inRange && e.hp < h.hp);
+    const lost = !inRange && t - h.huntT > 8;
+    if (tooDeep || hurt || lost) h.noHunt = { id: e.id, until: t + 5 };
+    if (h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t) { h.chase = 0; if (tooDeep || hurt) { h.path = this.escapePath(h); h.pathT = t; } }
+  }
+  // the front leaves its lane to back up teammates who are fighting, and goes in first
+  botAssist(h, t, f) {
+    if (h.role !== 'front' || h.hp < h.maxhp * .4 || this.laneThreat(h)) return false;
+    const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), n = NEX[1 - h.team], p = this.obPlan && this.obPlan[h.team];
+    if (p && p.foes.length) return false;   // a fight at the objective comes first
+    const live = this.heroes.filter(q => !q.dead), foes = live.filter(e => e.team !== h.team && this.seen(h.team, e.x, e.z, e) && hyp(e.x - n[0], e.z - n[1]) > 50 && !(h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t));
+    let best = null, bd = p ? 50 : 70;   // while the team is taking an objective, only answer fights close by
+    for (const a of live) {
+      if (a === h || a.team !== h.team || gap(a, h) >= bd) continue;
+      const near = foes.filter(e => gap(e, a) < 20); if (!near.length) continue;
+      if (near.length > live.filter(q => q.team === h.team && q !== h && gap(q, a) < 30).length + 1) continue;   // hopeless fight: do not feed
+      bd = gap(a, h); best = near.sort((x, y) => x.hp - y.hp)[0];
+    }
+    if (!best) return false;
+    const d = gap(h, best);
+    if (d < 30) { this.botCast(h, best, d); if (!h.chan && !h.orb) h.chase = best.id; } else this.botMove(h, best.x, best.z, f[0], f[1]);
+    return true;
+  }
+  // makes sure every spell in the kit gets used: escapes, saves and heals first, then everything offensive in a fight
+  botKit(h) {
+    if (h.dead || h.chan || h.orb || h.rc > 0) return;
+    const t = this.t, role = h.role || 'mage', hpf = h.hp / h.maxhp, f = FOUNT[h.team], dist = a => hyp(a.x - h.x, a.z - h.z);
+    const foes = this.heroes.filter(e => e.team !== h.team && !e.dead && dist(e) < 44 && this.seen(h.team, e.x, e.z, e)).sort((a, b) => dist(a) - dist(b)), e = foes[0], d = e ? dist(e) : 1e9;
+    const allies = this.heroes.filter(a => a.team === h.team && !a.dead && dist(a) < 46), fr = a => a.hp / a.maxhp, weak = allies.slice().sort((a, b) => fr(a) - fr(b))[0] || h;
+    const go = (i, x = h.x, z = h.z, id = 0) => this.botGo(h, i, x, z, id), at = (i, u) => go(i, u.x, u.z, u.id);
+    const home = () => { const L = hyp(f[0] - h.x, f[1] - h.z) || 1; return [h.x + (f[0] - h.x) / L * 14, h.z + (f[1] - h.z) / L * 14]; };
+    const pressed = a => foes.some(q => hyp(q.x - a.x, q.z - a.z) < 18);
+    if (role === 'mage') {
+      if (hpf < .4 && d < 16 && go(6, ...home())) return;                                          // Wind Blink out
+      if (e && hpf > .6 && fr(e) < .35 && d > 16 && d < 30 && !this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(e.x - b.x, e.z - b.z) < b.range) && at(6, e)) return;   // or in to finish
+      if (e && d < 30 && go(3, e.x + (h.x - e.x) * .25, e.z + (h.z - e.z) * .25)) return;          // Arcane Trap in their path
+      if (d < 26 && hpf < .85 && go(7)) return;
+    } else if (role === 'support') {
+      if (fr(weak) < .35 && pressed(weak) && (at(23, weak) || weak !== h && dist(weak) > 12 && at(22, weak))) return;
+      if (fr(weak) < .6 && (at(14, weak) || pressed(weak) && (at(17, weak) || at(13, weak)))) return;
+      if (fr(weak) < .75 && h.mp > h.maxmp * .6 && go(18, weak.x, weak.z)) return;                                        // Life Drainer on a nearby tree
+      if (e && allies.filter(a => pressed(a)).length >= 2 && at(20, weak)) return;
+    } else if (role === 'late') {
+      if (d < 14 && hpf < .7 && go(24, ...home())) return;
+    } else if (role === 'jungle') {
+      if (hpf < .3 && (d < 32 || t - (h.lastDmg || -9) < 2) && go(JGI.shell)) return;               // Shell when besieged and low
+      if (hpf < .6 && d < 26 && (go(JGI.shd) || go(JGI.flock))) return;
+    }
+    if (!e) return;
+    const base = ROLE_BASE[role], reach = this.atkRng(h);
+    for (let i = base + 11; i >= base; i--) {   // big spells first
+      const a = SPELLS[i], k = a.k;
+      if (['line', 'circle', 'bh', 'vortex', 'hail', 'curse', 'jfd', 'jspl', 'jsong', 'jrect', 'jlaser', 'jcall', 'jclone', 'jmagma', 'jswarm'].includes(k)) { if (d <= (a.rng || 16) - 1 && at(i, e)) return; }
+      else if (k === 'lbuf') { if (d <= reach + 4 && at(i, e)) return; }
+      else if (['zap', 'burst', 'hurr', 'cyl', 'fbuf', 'jflock'].includes(k)) { if (d <= 12 && at(i, e)) return; }
+      else if (a.leapy && role === 'front') { if (hpf > .5 && d > 7 && d <= (a.dist || 14) + 3 && at(i, e)) return; }   // Titan Leap in
+    }
+  }
+  // big spells get first call on mana, before the cheaper ones spend it
+  botUlt(h) {
+    if (h.dead || h.chan || h.orb || h.rc > 0) return;
+    const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), foes = this.heroes.filter(e => e.team !== h.team && !e.dead && gap(e, h) < 44 && this.seen(h.team, e.x, e.z, e));
+    if (!foes.length) return;
+    if (h.role === 'late') {
+      const e = foes.find(q => gap(q, h) <= this.atkRng(h) + 3); if (!e) return;
+      if (h.hp < h.maxhp * .75 && this.botGo(h, 32, h.x, h.z, 0)) return;   // Crimson Pact
+      this.botGo(h, 29, h.x, h.z, 0);                                       // Deadeye
+    } else if (h.role === 'support') {
+      const a = this.heroes.find(a => a.team === h.team && !a.dead && a.hp < a.maxhp * .55 && gap(a, h) < 36 && foes.some(e => gap(e, a) < 18));
+      if (a && this.botGo(h, 23, a.x, a.z, a.id)) return;                   // Divine Intervention
+      const b = this.heroes.find(a => a !== h && a.team === h.team && !a.dead && a.hp < a.maxhp * .65 && gap(a, h) > 9 && gap(a, h) < 50 && foes.some(e => gap(e, a) < 16));
+      if (b) this.botGo(h, 22, b.x, b.z, b.id);                             // Rescue Pull
+    }
+  }
+  // ---------- PUSH: group on one lane and take turrets, inhibitor, core ----------
+  sieging(team) {
+    const C = this.sg || (this.sg = []); if (C[team] && this.t < C[team].until) return C[team].v;
+    const foe = 1 - team, dead = this.heroes.filter(h => h.team === foe && h.dead).length, fallen = this.blds.filter(b => b.team === foe && !b.alive);
+    let v = null;
+    const inhibDown = fallen.some(b => b.kind === 'i');
+    const wavePhase = (this.t >= 1200 || inhibDown) && this.t % 150 < 90;   // 90 s grouped, 60 s back in own lanes
+    const trade = this.t > 420 && !(this.obPlan && this.obPlan[team]) && this.camps.some(c => (c.kind === 'dragon' || c.kind === 'drovalt') && c.mons.length && this.heroes.filter(e => e.team === foe && !e.dead && hyp(e.x - c.x, e.z - c.z) < 36 && this.seen(team, e.x, e.z, e)).length >= 3);
+    if (trade || (this.t > 420 && dead >= 3) || (this.t > 600 && dead >= 2) || wavePhase) {
+      const open = this.blds.filter(b => b.team === foe && b.alive && this.targetable(b)), prev = C[team] && C[team].v;
+      // core first, then base turrets, then the lane that is furthest broken (stick with the current target's lane)
+      const worth = b => b.kind === 'n' ? 100 : b.lane === 'nex' ? 90 : fallen.filter(q => q.lane === b.lane).length * 10 + (b.kind === 'i' ? 5 : 0) + (prev && prev.lane === b.lane ? 3 : 0) + (b.lane === 'mid' ? 1 : 0) + b.maxhp / Math.max(1, b.hp);
+      const tgt = open.sort((a, b) => worth(b) - worth(a))[0];
+      if (tgt) v = { tgt, lane: tgt.lane, allIn: dead >= 3 };
+    }
+    C[team] = { until: this.t + 1, v }; return v;
+  }
+  botSiege(h, t, f) {
+    const s = this.sieging(h.team); if (!s || h.hp < h.maxhp * .35) return false;
+    const b = s.tgt, p = this.obPlan && this.obPlan[h.team]; if (!b.alive || !this.targetable(b)) return false;
+    // only Drovalt is worth leaving the push for, and only while their base is still shut and the game is young
+    if (p && p.camp.kind === 'drovalt' && this.t < 1200 && !s.allIn && !this.blds.some(q => q.team !== h.team && q.kind === 'i' && !q.alive)) return false;
+    if (h.role !== 'support' && h.role !== 'jungle' && !s.allIn && h.lane !== s.lane && this.laneThreat(h)) return false;
+    const gap = (a, c) => hyp(a.x - c.x, a.z - c.z), d = gap(h, b), reach = this.atkRng(h) + (b.r || 2);
+    const e = this.heroes.filter(q => q.team !== h.team && !q.dead && gap(q, h) < 24 && this.seen(h.team, q.x, q.z, q)).sort((x, y) => x.hp - y.hp)[0];
+    const group = this.heroes.filter(a => a.team === h.team && !a.dead && gap(a, b) < 40).length;
+    const wave = this.minions.some(m => m.team === h.team && gap(m, b) < (b.range || 10) + 3);
+    const safe = b.kind !== 't' || wave || s.allIn || (group >= (this.t > 1200 ? 2 : 3) && h.hp > h.maxhp * (this.t > 1200 ? .4 : .55));
+    if (b.kind === 'n' && d < reach + 14 && (s.allIn || !e || gap(h, e) > 9)) { h.chase = b.id; return true; }   // the core comes before fighting
+    if (e) { this.botCast(h, e, gap(h, e)); if (h.chan || h.orb) return true; if (gap(h, e) <= this.atkRng(h) + 3 && (safe || gap(e, b) > (b.range || 0) + 2)) { h.chase = e.id; return true; } }
+    if (safe && d < reach + 14) { h.chase = b.id; return true; }
+    const L = hyp(f[0] - b.x, f[1] - b.z) || 1, back = safe ? 0 : (b.range || 10) + 5;   // no wave yet: wait just outside turret range
+    this.botMove(h, b.x + (f[0] - b.x) / L * back, b.z + (f[1] - b.z) / L * back, f[0], f[1]); return true;
+  }
+  // enemy minions at one of our standing turrets / inhibitor in this bot's own lane
+  laneThreat(h) {
+    const mine = this.blds.filter(b => b.team === h.team && b.alive && b.lane === h.lane);
+    return this.minions.some(m => m.team !== h.team && m.hp > 0 && mine.some(b => hyp(m.x - b.x, m.z - b.z) < 24));
+  }
+  // each bot has its own temper, so they do not all act alike
+  style(h) { return h.sty || (h.sty = { bold: .8 + Math.random() * .4, roam: 20 + Math.random() * 25, side: Math.random() < .5 ? 1 : -1 }); }
+  // ROTATION: with its own lane safe, the mage / front / jungle goes hunting a weak or lonely enemy, coming in from the side
+  botRoam(h, t, f) {
+    if (!['mage', 'front', 'jungle'].includes(h.role)) return false;
+    const st = this.style(h), gap = (a, b) => hyp(a.x - b.x, a.z - b.z), n = NEX[1 - h.team];
+    const drop = () => { h.roam = null; h.roamCd = t + st.roam; return false; };
+    let e = h.roam && this.heroes.find(q => q.id === h.roam.id);
+    if (h.roam && (!e || e.dead || t > h.roam.until || h.hp < h.maxhp * .45 || !this.seen(h.team, e.x, e.z, e) || (h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t))) return drop();
+    if (!h.roam) {
+      if (t < 150 || t < (h.roamCd || 0) || h.hp < h.maxhp * .65 / st.bold || h.mp < h.maxmp * .35 || this.laneThreat(h)) return false;
+      let bs = 0;
+      for (const q of this.heroes) {
+        if (q.team === h.team || q.dead || gap(q, h) > 85 || !this.seen(h.team, q.x, q.z, q) || hyp(q.x - n[0], q.z - n[1]) < 70) continue;
+        if (this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && gap(q, b) < b.range + 3)) continue;
+        const friends = this.heroes.filter(a => a !== h && a.team === h.team && !a.dead && gap(a, q) < 28).length, guards = this.heroes.filter(a => a !== q && a.team === q.team && !a.dead && gap(a, q) < 22).length;
+        if (guards > friends) continue;   // only take fights the numbers favour
+        const sc = (1 - q.hp / q.maxhp) * 60 + friends * 20 - guards * 25 + (h.lvl - q.lvl) * 6 + 30 * st.bold - gap(q, h) * .45;
+        if (sc > bs) { bs = sc; e = q; }
+      }
+      if (!e || bs < 22) return false;
+      h.roam = { id: e.id, until: t + 10 };
+    }
+    const d = gap(h, e);
+    if (d < 26) { this.botCast(h, e, d); if (!h.chan && !h.orb) h.chase = e.id; return true; }
+    const ux = (e.x - h.x) / d, uz = (e.z - h.z) / d;   // swing wide, then close in
+    this.botMove(h, e.x - uz * 10 * st.side, e.z + ux * 10 * st.side, e.x, e.z); return true;
+  }
+  // KITE: ranged bots step back from a melee enemy between attacks
+  botKite(h) {
+    if (h.dead || h.chan || h.orb || h.rc > 0 || !['mage', 'late', 'support'].includes(h.role) || !(h.atkT > .3)) return;
+    const e = this.heroes.find(q => q.team !== h.team && !q.dead && this.atkRng(q) < 6 && hyp(q.x - h.x, q.z - h.z) < 8 && this.seen(h.team, q.x, q.z, q));
+    if (!e) return;
+    const L = hyp(h.x - e.x, h.z - e.z) || 1, s = this.style(h).side * .5, ux = (h.x - e.x) / L, uz = (h.z - e.z) / L, x = h.x + (ux - uz * s) * 6, z = h.z + (uz + ux * s) * 6;
+    if (blockedAt(x, z) || this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(x - b.x, z - b.z) < b.range + 1)) return;
+    h.chase = 0; h.path = [[x, z]]; h.pathT = this.t;
+  }
+  botDefend(h, t, f) {
+    const d = this.baseThreat(h.team); if (!d) return false;
+    const dist = u => hyp(u.x - h.x, u.z - h.z), toNex = u => hyp(u.x - d.n[0], u.z - d.n[1]);
+    if (hyp(h.x - d.n[0], h.z - d.n[1]) > d.R + 15) {   // far away: recall if it is safe, otherwise run home
+      const near = this.heroes.some(e => e.team !== h.team && !e.dead && dist(e) < 38 && this.seen(h.team, e.x, e.z, e));
+      if (!near && hyp(h.x - f[0], h.z - f[1]) > 100) { h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); }
+      else this.botMove(h, d.n[0], d.n[1], f[0], f[1]);
+      return true;
+    }
+    let foe = null; for (const e of d.foes) if (!e.dead && dist(e) < 24 && (!foe || e.hp < foe.hp)) foe = e;
+    let min = null, ms = 1e9; for (const m of d.mins) if (m.hp > 0) { const sc = dist(m) * .6 + toNex(m); if (sc < ms) { ms = sc; min = m; } }   // the wave closest to the nexus first
+    const tank = h.role === 'front' || h.role === 'jungle';
+    const tg = foe && (tank || !min || dist(foe) <= this.atkRng(h) + 2) ? foe : min || d.foes.find(e => !e.dead);
+    if (!tg) return false;
+    if (tg.cls === 'h') { if (dist(tg) < 34) this.botCast(h, tg, dist(tg)); }
+    else this.botClear(h, tg, dist(tg));
+    if (h.chan || h.orb) return true;
+    h.chase = tg.id; return true;
+  }
+
+  // ---------- TEAM OBJECTIVE brain (Dragon / Drovalt): start, zone, teamfight, finish ----------
+  obPlan_(team) {
+    const t = this.t, P = this.obPlan || (this.obPlan = [null, null]), N = this.obNext || (this.obNext = [0, 0]), C = this.obCool || (this.obCool = [{}, {}]);
+    if (t < N[team]) return P[team]; N[team] = t + .5;
+    if (this.baseThreat(team)) return (P[team] = null);   // defending the base comes first
+    const near = (h, c, r) => !h.dead && hyp(h.x - c.x, h.z - c.z) < r;
+    const bots = this.heroes.filter(h => h.team === team && h.bot && !h.rsv);
+    for (const h of bots) { const r = h.hp / h.maxhp; if (h.dead || r < .35) h.obOut = true; else if (r > .65) h.obOut = false; }   // back out / rejoin (hysteresis)
+    const ready = bots.filter(h => !h.dead && !h.obOut), lvl = ready.reduce((a, h) => a + h.lvl, 0) / (ready.length || 1);
+    const foesAt = c => this.heroes.filter(e => e.team !== team && near(e, c, 36) && this.seen(team, e.x, e.z, e));
+    let best = null, bs = 0;
+    for (const c of this.camps) {
+      if (c.kind !== 'dragon' && c.kind !== 'drovalt') continue;
+      const up = c.mons.length > 0, cur = P[team] && P[team].camp === c;
+      if ((!up && !(c.respT < 25 && t > 100)) || (C[team][c.kind] || 0) > t) continue;
+      const foes = foesAt(c), mates = this.heroes.filter(a => a.team === team && !(a.bot && a.obOut) && near(a, c, 36));
+      const humans = mates.filter(a => !a.bot).length, power = ready.length + humans;
+      const started = c.mons.some(m => m.hit && t - m.hit < 6), oursOn = started && mates.length > 0;
+      if (!ready.some(h => h.role !== 'support')) continue;   // support never goes alone
+      if (foes.length > power + 1) { if (cur) C[team][c.kind] = t + 20; continue; }   // badly outnumbered: give it up for now
+      const need = c.kind === 'dragon' ? 6 : 10;
+      // once committed, whoever is left keeps going while the zone is empty
+      const go = (cur && (!foes.length || power >= foes.length - 1)) || oursOn || (foes.length && up && power >= 2) || (ready.length >= Math.min(3, bots.length) && lvl >= need);
+      if (!go) continue;
+      const sc = (cur ? 4 : 0) + (oursOn ? 5 : 0) + (foes.length ? 3 : 0) + (c.kind === 'drovalt' ? 2 : 1) + (up ? 2 : 0);
+      if (sc > bs) { bs = sc; best = { camp: c, foes }; }
+    }
+    if (best) {
+      const c = best.camp, rank = { front: 0, jungle: 1, mage: 2, late: 3, support: 4 };
+      best.lead = ready.slice().sort((a, b) => rank[a.role] - rank[b.role])[0];   // front leads; if it backs out, the next toughest
+      let fs = -1e9; for (const e of best.foes) { const sc = (1 - e.hp / e.maxhp) * 50 + (e.role !== 'front' ? 12 : 0) - hyp(e.x - best.lead.x, e.z - best.lead.z) * .8; if (sc > fs) { fs = sc; best.focus = e; } }
+      // hand monster aggro from a retreating champion to the leader, so the camp does not reset
+      for (const m of c.mons) { const cur = m.tg && this.byId(m.tg); if (cur && cur.team === team && cur.obOut && near(best.lead, c, 16)) m.tg = best.lead.id; }
+    }
+    return (P[team] = best);
+  }
+  botMove(h, x, z, cx, cz) {   // walk to a formation spot; spots inside walls slide toward (cx, cz)
+    for (let i = 0; i < 6 && blockedAt(x, z); i++) { x += (cx - x) * .3; z += (cz - z) * .3; }
+    h.chase = 0;
+    if (hyp(x - h.x, z - h.z) < 2) { h.path = []; return; }
+    if (!h.path.length || this.t - (h.pathT || 0) > .8) { h.path = findPath(h.x, h.z, x, z); h.pathT = this.t; }
+  }
+  botObjective(h, t, f) {
+    const p = this.obPlan_(h.team); if (!p) return false;
+    const c = p.camp, role = h.role || 'mage';
+    if (h.obOut) { if (hyp(h.x - c.x, h.z - c.z) > 40) return false; this.botMove(h, f[0], f[1], f[0], f[1]); return true; }
+    const lead = p.lead, isLead = h === lead, dl = (a, b) => hyp(a.x - b.x, a.z - b.z);
+    const e = p.focus && !p.focus.dead ? p.focus : p.foes.find(q => !q.dead);
+    // direction the threat comes from
+    const tp = e || { x: FOUNT[1 - h.team][0], z: FOUNT[1 - h.team][1] };
+    const ox = e ? lead.x : c.x, oz = e ? lead.z : c.z, L = hyp(tp.x - ox, tp.z - oz) || 1, ux = (tp.x - ox) / L, uz = (tp.z - oz) / L;
+    // [distance toward the threat, sideways] : front first, carries and support behind
+    const [fw, sd] = e ? { front: [3, 0], jungle: [-3, 7], mage: [-9, -5], late: [-10, 4], support: [-12, 0] }[role] : { front: [10, 0], jungle: [6, 7], mage: [1, -6], late: [0, 6], support: [-3, 0] }[role];
+    const sx = ox + ux * (isLead && e ? 3 : fw) - uz * sd, sz = oz + uz * (isLead && e ? 3 : fw) + ux * sd;
+    if (role === 'support') {   // stay with the nearest teammate on the way in
+      const mate = this.heroes.filter(a => a !== h && a.team === h.team && !a.dead && !(a.bot && a.obOut) && a.role !== 'support').sort((a, b) => dl(a, c) - dl(b, c))[0];
+      if (mate && dl(mate, c) > 30 && dl(h, mate) > 8 && !(e && dl(h, e) < 25)) { this.botMove(h, mate.x, mate.z, c.x, c.z); return true; }
+    }
+    if (!e) {   // no enemy in the zone yet: poke anyone visible nearby, support keeps the team healed
+      const q = this.heroes.find(q => q.team !== h.team && !q.dead && dl(h, q) < 30 && this.seen(h.team, q.x, q.z, q));
+      if (role === 'support') { const path = h.path, pt = h.pathT; this.botSupport(h, t, f); h.path = path; h.pathT = pt; }
+      else if (q) this.botCast(h, q, dl(h, q));
+      if (h.chan || h.orb) return true;
+    }
+    if (dl(h, c) > 45 && !(e && dl(h, e) < 25)) { this.botMove(h, c.x + ux * fw - uz * sd, c.z + uz * fw + ux * sd, c.x, c.z); return true; }   // travel to the objective
+    if (e) {   // TEAMFIGHT
+      const d = dl(h, e);
+      if (role === 'support') { const path = h.path, pt = h.pathT; this.botSupport(h, t, f); h.path = path; h.pathT = pt; }
+      else if (d < 34) this.botCast(h, e, d);
+      if (h.chan || h.orb) return true;
+      const onSite = dl(e, c) < 42;
+      const behind = d + 1 >= dl(lead, e), engaged = dl(lead, e) < 14;
+      if (isLead) { if (onSite) { h.chase = e.id; return true; } }
+      else if (d <= this.atkRng(h) + 1 && (behind || engaged)) { h.chase = e.id; return true; }
+      else if (role === 'jungle' && engaged && onSite) { h.chase = e.id; return true; }
+      this.botMove(h, sx, sz, c.x, c.z); return true;
+    }
+    const mons = c.mons.filter(m => m.hp > 0);
+    if (mons.length) {   // zone is clear: take it. The leader pulls first, the rest follow once it has aggro
+      const m = mons[0], pulled = m.tg || (m.hit && t - m.hit < 6);
+      if (isLead || pulled || dl(lead, c) > 45) {
+        if (dl(h, m) < 22) { h.chase = m.id; if (role === 'jungle') { if (h.hp > h.maxhp * .45) this.botCastJg(h, m, dl(h, m), true); } else this.botClear(h, m, dl(h, m)); }
+        else this.botMove(h, m.x, m.z, c.x, c.z);
+        return true;
+      }
+    }
+    this.botMove(h, sx, sz, c.x, c.z); return true;   // hold the zone
+  }
   botAI(h, dt) {
+    const due = (h.aiT || 0) - dt <= 0; if (due) this.botUlt(h); this.botThink(h, dt); if (due) { this.botNoOverchase(h); this.botKit(h); this.botKite(h); }
+  }
+  botThink(h, dt) {
+    if (h.chan && h.chan.k === 'drain') { h.chase = 0; h.path = []; return; }   // stand still while draining a tree
     const t = this.t; h.aiT = (h.aiT || 0) - dt; if (h.aiT > 0) return; h.aiT = .25;
     const f = FOUNT[h.team], inB = hyp(h.x - f[0], h.z - f[1]) < FR + 6, role = h.role || 'mage';
     h.dir = null;
     if (role === 'front' && this.botFrontSafety(h, t, f)) return;
     const BB0 = BOT_BUILDS[role] || BOT_BUILD, nextIt = BB0[h.items.length], foeNear = this.heroes.some(e => e.team !== h.team && !e.dead && hyp(e.x - h.x, e.z - h.z) < 38 && this.seen(h.team, e.x, e.z, e));
     if (h.rc > 0) { if (foeNear || inB) h.rc = 0; else { h.chase = 0; h.path = []; return; } }      // channel the recall standing still; an enemy showing up cancels it
-    if (!inB && nextIt != null && h.items.length < 6 && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
-    if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < 6 && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
+    if (!inB && nextIt != null && h.items.length < MAXI && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && !(this.obPlan && this.obPlan[h.team] && !h.obOut) && !this.sieging(h.team) && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
+    if (inB && h.items.length >= BB0.length && h.lvl >= POT_MIN_LVL && h.gold >= POT_COST && !(h.pt && h.pt.on)) {
+      const want = { mage: 0, front: 3, late: 4, support: 2, jungle: 1 }[role], pots = ITEMS.map((x, i) => x[4] === 'potion' ? i : -1).filter(i => i >= 0);
+      this.buyPotion(h, h.p || {}, h.pt ? h.pt.id : pots[want]);
+    }
+    if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < MAXI && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
     const low = h.hp < h.maxhp * .32, path = LANES[h.lane].slice(); if (h.team) path.reverse();
-    if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
+    if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = this.escapePath(h); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
+    if (this.botDefend(h, t, f)) return;
+    if (this.botSiege(h, t, f)) return;
+    if (this.botAssist(h, t, f)) return;
+    if (this.botObjective(h, t, f)) return;
+    if (this.botRoam(h, t, f)) return;
+    if (role === 'late' && t >= JG_FARM_AT && !foeNear && !this.minions.some(m => m.team !== h.team && hyp(m.x - h.x, m.z - h.z) < 30)) {
+      let m = null, md = 35; for (const c of this.camps) if (c.kind !== 'dragon' && c.kind !== 'drovalt') for (const q of c.mons) { const d = hyp(q.x - h.x, q.z - h.z); if (q.hp > 0 && d < md && h.hp > h.maxhp * .6) { md = d; m = q; } }
+      if (m) { this.botClear(h, m, md); h.chase = m.id; return; }
+    }
     if (role === 'support' && this.botSupport(h, t, f)) return;
     if (role === 'jungle' && this.botJungle(h, t, f)) return;
     // pick a fight
     let target = null, td = 1e9; const rng = role === 'late' ? this.atkRng(h) : CH[h.ch].rng;
     const skipId = h.skip && h.skip.until > t ? h.skip.id : 0;   // a target we could not reach is ignored for a while (stops bots freezing in front of a wall / camp)
-    for (const e of this.foes(h.team)) { if (e.kind && e.kind !== 't') continue; if (e.id === skipId) continue; const d = hyp(e.x - h.x, e.z - h.z); if (e.cls === 'j' && d > rng - 1) continue; const w = d - (e.cls === 'h' ? 4 : 0); if (d < rng + 4 && w < td && (e.kind !== 't' || this.minions.some(m => m.team === h.team && hyp(m.x - e.x, m.z - e.z) < 14))) { target = e; td = w; } }
+    for (const e of this.foes(h.team)) { if (e.kind && e.kind !== 't') continue; if (e.id === skipId) continue; const d = hyp(e.x - h.x, e.z - h.z); if (e.cls === 'j' && (d > rng - 1 || (role === 'late' && t < JG_FARM_AT && !(e.type === 'dragon' || e.type === 'drovalt')))) continue; const w = d - (e.cls === 'h' ? 4 : 0); if (d < rng + 4 && w < td && (e.kind !== 't' || this.minions.some(m => m.team === h.team && hyp(m.x - e.x, m.z - e.z) < 14))) { target = e; td = w; } }
     let near = null, nd = 28;   // nearest visible enemy champion
     for (const e of this.heroes) if (e.team !== h.team && !e.dead) { const d = hyp(e.x - h.x, e.z - h.z); if (d < nd && this.seen(h.team, e.x, e.z, e)) { nd = d; near = e; } }
     if (near) { this.botCast(h, near, nd); target = near; }
@@ -1861,17 +2212,24 @@ class Game {
     const h = p.hero; if (!h || this.phase === 'end') return; const now = this.t;
     if (h.chan && (m.t === 'mv' || m.t === 'dir' || m.t === 'atk' || m.t === 'rc')) return;   // channeling: no moving, attacking or recalling
     switch (m.t) {
-      case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, -145 * MS, 145 * MS), clamp(+m.z || 0, -145 * MS, 145 * MS)); } break;
+      case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, -145, 145), clamp(+m.z || 0, -145, 145)); } break;
       case 'dir': { const dx = clamp(Number.isFinite(+m.x) ? +m.x : 0, -1, 1), dz = clamp(Number.isFinite(+m.z) ? +m.z : 0, -1, 1); h.dirT = this.clk; if (hyp(dx, dz) < .06) h.dir = null; else { h.dir = [dx, dz]; h.path = []; h.chase = 0; h.rc = 0; } break; }
       case 'atk': if (!h.dead) { let tg = m.id ? this.byId(m.id | 0) : null; if (!tg) { let bd = 1e9; const rng = this.atkRng(h) + 2.5; for (const e of this.foes(h.team)) { if (e.kind && !this.targetable(e)) continue; if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue; const d = hyp(e.x - h.x, e.z - h.z) - (e.kind ? e.r : 0); const w = d - (e.cls === 'h' ? 3 : 0); if (d < rng && w < bd) { tg = e; bd = w; } } } if (tg && tg.team !== h.team) { h.chase = tg.id; h.dir = null; h.path = []; } } break;
       case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, +m.x || h.x, +m.z || h.z, m.id | 0); break;
       case 'rc': if (!h.dead && !h.rc && h.stun <= now) { h.rc = 10; h.path = []; h.chase = 0; h.dir = null; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } break;
       case 'buy': { const it = m.it | 0, d = ITEMS[it]; if (!d || h.dead && false) break; const f = FOUNT[h.team]; if (!(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) { this.to(p, { t: 'ev', k: 'msg', s: 'You can only shop at your base (or while dead).' }); break; }
+        if (d[4] === 'potion') { this.buyPotion(h, p, it); break; }
         const um = UPG[it], us = um != null ? h.items.indexOf(um) : -1, cost = us >= 0 ? d[2] - ITEMS[um][2] : d[2]; if (h.gold < cost) { this.to(p, { t: 'ev', k: 'msg', s: 'Not enough gold.' }); break; } if (it === 0) { h.gold -= d[2]; h.pot = (h.pot > now ? h.pot : now) + 6; h.hp = Math.min(h.maxhp, h.hp + 0); break; }
-        const slot = us >= 0 ? us : h.items.findIndex(x => x == null); if (us < 0 && h.items.length >= 6 && slot < 0) { this.to(p, { t: 'ev', k: 'msg', s: 'Inventory full.' }); break; }
+        const slot = us >= 0 ? us : h.items.findIndex(x => x == null); if (us < 0 && h.items.length >= MAXI && slot < 0) { this.to(p, { t: 'ev', k: 'msg', s: 'Inventory full.' }); break; }
         if (d[4] === 'boots' && h.items.some(x => x != null && ITEMS[x][4] === 'boots')) { this.to(p, { t: 'ev', k: 'msg', s: 'You already own boots.' }); break; }
         h.gold -= cost; if (slot >= 0) h.items[slot] = it; else h.items.push(it); h.dirty = true; break; }
-      case 'sell': { const s = m.s | 0, it = h.items[s]; const f = FOUNT[h.team]; if (it == null || !(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) break; h.gold += Math.floor(ITEMS[it][2] * .7); h.items[s] = null; h.dirty = true; break; }
+      case 'sell': { const s = m.s | 0, it = h.items[s]; const f = FOUNT[h.team];
+        if (m.p) {   // sell the potion: 70% of the price, scaled by the time left (a spent potion is worth nothing)
+          const pt = h.pt; if (!pt || !(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) break;
+          const left = pt.pend ? POT_DUR : pt.on ? Math.max(0, pt.until - this.t) : 0, gain = Math.floor(ITEMS[pt.id][2] * .7 * left / POT_DUR);
+          this.potEnd(h); h.pt = null; h.gold += gain; h.dirty = true; this.to(p, { t: 'ev', k: 'msg', s: 'Potion sold for ' + gain + 'g.' }); break;
+        }
+        if (it == null || !(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) break; h.gold += Math.floor(ITEMS[it][2] * .7); h.items[s] = null; h.dirty = true; break; }
     }
   }
   // ---------- outbound ----------
@@ -1923,7 +2281,7 @@ class Game {
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
       const h = p.hero; if (!h) continue; const s = snaps[h.team];
-      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, fd: h.fd ? r1(Math.max(0, h.fd.until - this.t)) : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
+      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, pt: h.pt ? [h.pt.id, h.pt.on ? r1(Math.max(0, h.pt.until - this.t)) : 0, h.pt.on ? 1 : h.pt.pend ? 2 : 0] : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, fd: h.fd ? r1(Math.max(0, h.fd.until - this.t)) : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
       const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, px: s.PX.length ? s.PX : undefined, sw: s.SW.length ? s.SW : undefined, kl: this.kills };
       this.to(p, o);
     }
@@ -1936,7 +2294,7 @@ class Game {
     this.bc = (this.bc || 0) + 1; if (this.bc % 20 === 0) this.sendScore(false);
   }
   sendScore(final) {
-    const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold), Math.round(h.dmgH || 0), Math.round(h.healed || 0), h.tk || 0]);
+    const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold), Math.round(h.dmgH || 0), Math.round(h.healed || 0), h.tk || 0, h.pt ? h.pt.id : -1]);
     const ro = { t: 'ro', rows, final: final === false ? 0 : this.phase === 'end' ? 1 : 0, w: this.winner, T: r1(this.t) };
     for (const p of this.players.values()) this.to(p, ro);
     for (const p of this.specs.values()) this.to(p, ro);
@@ -1981,6 +2339,7 @@ Object.assign(Game.prototype, {
     for (const e of this.jUnits(h.team, true)) {
       if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue;
       if (e.cls === 'm' && !this.seen(h.team, e.x, e.z, e)) continue;
+      if (e.cls === 'j' && h.bot && h.role === 'late' && this.t < JG_FARM_AT && !(e.type === 'dragon' || e.type === 'drovalt')) continue;
       if (e.cls === 'j' && !this.seen(h.team, e.x, e.z, e, true)) continue;
       if (hyp(e.x - h.x, e.z - h.z) > R + 4) continue;
       const d = hyp(e.x - ax, e.z - az) - this.jRad(e); if (d > pick) continue;
@@ -2216,7 +2575,7 @@ Object.assign(Game.prototype, {
         gx = c.gx; gz = c.gz; sp = 12; c.f = Math.atan2(gz - c.z, gx - c.x);
       }
       const dx = gx - c.x, dz = gz - c.z, d = hyp(dx, dz), s = Math.min(d, sp * dt + (c.st === 1 ? d * dt * 3 : 0)); if (d > .01) { c.x += dx / d * s; c.z += dz / d * s; }
-      c.x = clamp(c.x, -147 * MS, 147 * MS); c.z = clamp(c.z, -147 * MS, 147 * MS); c.op = fade;
+      c.x = clamp(c.x, -147, 147); c.z = clamp(c.z, -147, 147); c.op = fade;
     }
     return false;
   }
