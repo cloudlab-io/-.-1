@@ -636,6 +636,7 @@ const need = l => 200 + 90 * l;
   console.log('stone cover zones:', cov);
   console.log('camp screens:', arcs, 'arcs,', ROCKS.length, 'stones');
 })();
+for (const c of CAMPS) if (c[0] === 'raptors') { const s = Math.sign(c[1] - c[2]) * 4 / Math.SQRT2; c[1] = +(c[1] + s).toFixed(1); c[2] = +(c[2] - s).toFixed(1); }
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 // fewer plain bushes deep in the jungle: drop the 4 mid-jungle ones (radius 5, ~60m from every lane). Done last so grove / camp / tree placement above is exactly as before.

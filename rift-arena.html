@@ -3117,6 +3117,8 @@ function buildStairs(colA,N,x0,cell,tP,tR){
   const mk=()=>({pos:[],nor:[],col:[],uv:[]});
   const C=h=>new THREE.Color(h),wet=C(0x4f8294);
   const A=new THREE.Vector3(),B=new THREE.Vector3(),E=new THREE.Vector3();
+  // one metal / bedrock grey (rock texture) for every stairway
+  const grey=k=>{const c=C(0);c.r=1.02*k;c.g=.92*k;c.b=.88*k;return c};
   // the ground's own colour at (x,z), so lane stairs carry exactly the same tone as the road they grow out of
   const gcol=(x,z)=>{const i=Math.max(0,Math.min(N-1,Math.round((x-x0)/cell))),j=Math.max(0,Math.min(N-1,Math.round((z-x0)/cell))),k=(j*N+i)*3,c=C(0);c.r=colA[k];c.g=colA[k+1];c.b=colA[k+2];return c};
   // a,b,c,d = corners [x,y,z,alpha]; col(point) gives its colour; fade = store alpha
@@ -3125,9 +3127,9 @@ function buildStairs(colA,N,x0,cell,tP,tR){
     E.normalize();if(E.y<-.05)E.negate();const side=Math.abs(E.y)<.5;
     for(const p of[a,b,c,a,c,d]){M.pos.push(p[0],p[1],p[2]);M.nor.push(E.x,E.y,E.z);
       if(side)M.uv.push((p[0]+p[2])*.06,p[1]*.144);else M.uv.push(p[0]*.07,p[2]*.07);
-      const w=p[1]<-3.15?Math.min(.75,(-3.15-p[1])*1.1+.3):0,cc=col(p).lerp(wet,w);M.col.push(cc.r,cc.g,cc.b);if(fade)M.col.push(p[3])}};
+      const w=p[1]<-3.15?Math.min(.75,(-3.15-p[1])*1.1+.3):0,cc=col(p).lerp(wet,M===stone?w*.35:w);M.col.push(cc.r,cc.g,cc.b);if(fade)M.col.push(p[3])}};
   const road=mk(),stone=mk(),soilR=mk(),soilS=mk(),rocks=[],ry=new Map();
-  for(const s of STAIRS){const n=s.n,lane=!!s.low,S=lane?road:stone,soil=lane?soilR:soilS,m=Math.max(6,Math.ceil(s.W*2/.9)),lines=[],[T,Bt]=stairEnds(s,0),R=(T-Bt)/n;
+  for(const s of STAIRS){const n=s.n,lane=!!s.low,S=stone,soil=lane?soilR:soilS,m=Math.max(6,Math.ceil(s.W*2/.9)),lines=[],[T,Bt]=stairEnds(s,0),R=(T-Bt)/n;
     const ref=(()=>{const p=s.P(-.6,0);return gcol(p[0],p[1])})();
     const lineY=u=>T+(Bt-T)*Math.max(0,Math.min(1,u)),P=(u,v)=>{const p=s.P(u,v);return[p[0],p[1]]};
     // hand-laid look: each step edge wanders a little instead of being ruler straight
@@ -3139,20 +3141,17 @@ function buildStairs(colA,N,x0,cell,tP,tR){
       lines.push(L)}
     const tone=s.base?[1.08,1.22,.72]:lane?[1,1.16,.66]:[1,1.18,.68];
     for(let j=0;j<m;j++)for(let q=0;q<lines[0].length-1;q++){const part=q%4,k=q>>2,sh=tone[part===0?0:part===1?1:2]*(1+((k*7+(j>>2)*3)%5-2)*.022);
-      quad(S,lines[j][q],lines[j+1][q],lines[j+1][q+1],lines[j][q+1],p=>{
-        if(s.base)return C(0xb9b4a6).multiplyScalar(sh*1.15);
-        if(lane)return ref.clone().multiplyScalar(sh);
-        const c=C(0x9a9a86).multiplyScalar(sh*1.2);return c.lerp(C(0x6f8a58),Math.max(0,Math.sin(p[0]*.9)*Math.sin(p[2]*1.1))*.6)})}
+      quad(S,lines[j][q],lines[j+1][q],lines[j+1][q+1],lines[j][q+1],()=>grey(part===0?.95:part===1?1.12:.66))}
     // top of the stairs: the ground fades into the first step, no hard seam
     for(let j=0;j<m;j++){const at=(j2,u,al)=>{const v=-s.W+2*s.W*j2/m,p=P(u,v),y=u<0?Math.max(T,HF(p[0],p[1]))+.07:T+.075;return[p[0],y,p[1],al]};
       const e=j2=>(j2===0||j2===m)?0:1;
-      quad(soil,at(j,-.42,0),at(j+1,-.42,0),at(j+1,0,e(j+1)),at(j,0,e(j)),p=>s.base?C(0xc9c4b6):lane?ref.clone():gcol(p[0],p[2]),true)}
+      quad(soil,at(j,-.42,0),at(j+1,-.42,0),at(j+1,0,e(j+1)),at(j,0,e(j)),p=>s.base?grey(.95):lane?ref.clone():gcol(p[0],p[2]),true)}
     // sides: an earth shoulder that melts into the surrounding ground, edged with mossy rocks
     for(const sg of[-1,1]){const K=10,row=[];
       for(let i=0;i<=K;i++){const u=-.16+1.16*i/K,y=lineY(u),a=P(u,sg*(s.W-.05)),b=P(u,sg*(s.W+.6)),c=P(u,sg*(s.W+2)),gy=HF(c[0],c[1]);
         row.push([[a[0],y-1.6,a[1],1],[a[0],y+.2,a[1],i?1:0],[b[0],y+.32,b[1],i?1:0],[c[0],Math.max(-4,Math.min(gy+.04,y+.5)),c[1],0]])}
-      for(let i=0;i<K;i++){const dirt=p=>s.base?C(0x8d8a80):lane?ref.clone().multiplyScalar(.9):C(0x5f8456);
-        quad(S,row[i][0],row[i+1][0],row[i+1][1],row[i][1],p=>s.base?C(0x77746c):lane?ref.clone().multiplyScalar(.68):C(0x6d6c60));
+      for(let i=0;i<K;i++){const dirt=p=>s.base?grey(.8):lane?ref.clone().multiplyScalar(.9):C(0x5f8456);
+        quad(S,row[i][0],row[i+1][0],row[i+1][1],row[i][1],()=>grey(.66));
         quad(soil,row[i][1],row[i+1][1],row[i+1][2],row[i][2],dirt,true);quad(soil,row[i][2],row[i+1][2],row[i+1][3],row[i][3],dirt,true)}
       const a0=P(0,sg*s.W),a1=P(1,sg*s.W),cnt=Math.max(4,Math.round(Math.hypot(a1[0]-a0[0],a1[1]-a0[1])/1.35));
       for(let i=0;i<=cnt;i++){const u=-.08+1.04*i/cnt,h=Math.abs(Math.sin(i*12.9898+sg*4.1+a0[0])),p=P(u,sg*(s.W+(lane?1.15:.75)+h*.35)),r=.5+h*(lane?.3:.55);
